@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Donaciones — La Pau</title>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="container">
+    <section class="card" role="region" aria-labelledby="donar-title">
+      <header class="card-header">
+        <div class="logo-wrap" aria-hidden="false">
+          <img src="images/logo_clean.png" onerror="this.onerror=null;this.src='images/logo.png'" alt="Logo Centre Cultural Islàmic La Pau" class="logo">
+        </div>
+        <div class="titles">
+          <h1 id="donar-title">Centre Cultural La Pau de Tarragona</h1>
+          <p class="arabic-name">المركز الثقافي الإسلامي السلام بطرغونة</p>
+        </div>
+      </header>
+
+      <!-- Hero: Donaciones para la mezquita (esp/arab) -->
+      <div class="hero">
+        <h2 class="hero-title">Donaciones para la mezquita</h2>
+        <p class="hero-ar hero-ar-centered">تبرعات للمسجد</p>
+      </div>
+
+      <div class="ayah-block" aria-live="polite">
+        <div class="ayah-main">
+          <p class="ayah-ar" id="ayah-ar">مَثَلُ الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ فِي سَبِيلِ اللَّهِ</p>
+          <p class="ayah-es" id="ayah-es">El ejemplo de quienes gastan sus bienes en el camino de Al-lah... (Sura 2:261)</p>
+        </div>
+        <div id="post-ayah" class="ayah-post" aria-hidden="true" style="display:none">
+          <p class="ayah-ar" id="post-ar">إِنَّمَا يُوفَّى الصَّادِقُونَ أَجْرَهُمْ بِغَيْرِ حِسَابٍ</p>
+        </div>
+      </div>
+
+      <form id="donation-form" class="donation" aria-label="Formulario de donación">
+        <div class="amounts" role="radiogroup" aria-label="Cantidades frecuentes">
+          <button type="button" class="amt" data-amount="5" aria-checked="false">5€</button>
+          <button type="button" class="amt" data-amount="10" aria-checked="false">10€</button>
+          <button type="button" class="amt" data-amount="20" aria-checked="false">20€</button>
+          <button type="button" class="amt" data-amount="50" aria-checked="false">50€</button>
+        </div>
+
+        <div class="custom">
+          <label for="custom-amount">Otra cantidad</label>
+          <div class="custom-row">
+            <input id="custom-amount" type="number" min="1" placeholder="Ej. 30" aria-label="Cantidad personalizada en euros">
+            <span class="currency">€</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="donate-btn" type="button" class="donate">Donar</button>
+        </div>
+
+        <div class="quick-pay">
+          <p class="quick-title">Métodos rápidos</p>
+          <div class="pay-icons">
+            <div class="pay-icon">Tarjeta</div>
+            <div class="pay-icon">Bizum / QR</div>
+          </div>
+        </div>
+      </form>
+
+      <footer class="card-footer">
+        <p class="disclaimer">Gracias por tu apoyo. Contacto: c.culturalassalam@gmail.com</p>
+        <p class="social">Síguenos en Facebook: <a href="https://www.facebook.com/centreculturallapau/?locale=ca_ES" target="_blank" rel="noopener">Centre Cultural La Pau</a></p>
+      </footer>
+    </section>
+  </main>
+
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-labelledby="modal-title">
+      <h2 id="modal-title">Confirmar donación</h2>
+      <p id="modal-body"></p>
+      <div class="modal-actions">
+        <button id="confirm">Confirmar</button>
+        <button id="cancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

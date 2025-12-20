@@ -1,0 +1,148 @@
+/* Minimal Arabic-inspired theme */
+:root{
+  /* Harmonized palette inspired by the logo */
+  --bg:#e9f6f8; /* soft pale teal */
+  --card:#ffffff;
+  --accent:#1b6b80; /* deep teal */
+  --accent-2:#2b8fa6; /* lighter teal */
+  --gold:#c9a33a;
+  --muted:#57686c;
+  --radius:14px;
+}
+
+*{box-sizing:border-box}
+body{font-family:Cairo, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0; -webkit-font-smoothing:antialiased}
+.container{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;background:linear-gradient(180deg,#05363a,#0b5860)}
+.card{width:360px;background:linear-gradient(180deg,#fffaf0,#fff8ee);border-radius:18px;box-shadow:0 18px 40px rgba(4,14,20,0.28);padding:24px;position:relative;overflow:hidden;color:#042826}
+
+/* Make the card darker and richer for tablet wall-mounted display */
+/* .card.dark removed: card is now light to maximize legibility on dark background */
+
+/* decorative geometric arc */
+.card::before{content:'';position:absolute;right:-120px;top:-80px;width:360px;height:360px;background:conic-gradient(from 90deg at 50% 50%, rgba(29,107,134,0.07), rgba(212,175,55,0.06));border-radius:50%;transform:rotate(10deg)}
+
+.card-header{display:flex;gap:12px;align-items:center}
+.logo-wrap{width:96px;height:96px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg, rgba(27,107,128,0.08), rgba(201,163,58,0.06));display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(11,22,33,0.08)}
+.logo{width:86px;height:86px;object-fit:contain;background:transparent;display:block}
+.logo[style]{background:transparent}
+.logo-wrap .logo{mix-blend-mode:normal}
+.titles h1{font-size:16px;margin:0;font-weight:700}
+.subtitle{margin:2px 0 0 0;font-size:13px;color:var(--muted);font-family:Amiri, serif}
+.titles .subtitle{font-size:14px}
+.titles h1{font-family:Cairo, Amiri, serif}
+
+/* Arabic name styling */
+.titles .arabic-name{display:block;font-family:Amiri, serif;font-size:14px;margin-top:4px;color:var(--accent);letter-spacing:0.6px;text-shadow:0 1px 0 rgba(255,255,255,0.6)}
+
+.hero{margin-top:10px;padding:12px;border-radius:10px}
+.hero-title{font-size:18px;margin:0;color:var(--accent-2);font-weight:800;text-align:center}
+.hero-ar{font-size:18px;margin:6px 0 0 0;color:var(--accent-2);font-family:Amiri, serif}
+.hero-ar.hero-ar-centered{text-align:center;font-size:26px;font-weight:700;letter-spacing:0.6px;color:var(--accent);text-shadow:0 2px 6px rgba(0,0,0,0.08);margin-top:8px}
+.hero-desc{font-size:13px;margin:6px 0 0 0;color:var(--muted)}
+
+.ayah-block{margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(90deg, rgba(30,107,134,0.03), rgba(212,175,55,0.02));font-family:Amiri, serif}
+.ayah-main{padding:8px}
+.ayah-ar{font-size:20px;direction:rtl;margin:0 0 8px 0;text-align:right;line-height:1.25}
+.ayah-es{font-size:13px;margin:0;color:var(--muted);text-align:left}
+.ayah-ar{font-weight:600;letter-spacing:0.2px;text-shadow:0 2px 6px rgba(27,107,128,0.06)}
+.ayah-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ayah-card{background:#fff;border-radius:10px;padding:8px;border:1px solid rgba(7,54,66,0.04);cursor:pointer;box-shadow:0 6px 14px rgba(5,15,20,0.05);transition:transform .12s ease, box-shadow .12s}
+.ayah-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(5,15,20,0.08)}
+.ayah-card.active{outline:3px solid rgba(29,107,134,0.12)}
+.ayah-ref{font-size:11px;color:var(--muted);margin-top:6px}
+
+.ayah-post{margin-top:10px;padding:10px;border-radius:10px;background:linear-gradient(90deg, rgba(212,175,55,0.06), rgba(30,107,134,0.02))}
+
+.donation{margin-top:16px}
+.amounts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.amt{position:relative;display:flex;align-items:center;justify-content:center;padding:18px;border-radius:14px;border:0;background:linear-gradient(180deg,var(--accent),var(--accent-2));font-weight:800;color:#fff;cursor:pointer;text-align:center;font-size:22px;min-height:78px}
+.amt .amt-ar{display:block;font-size:12px;opacity:0.9}
+.amt + .amt{margin-top:0}
+.amt.active{box-shadow:0 18px 50px rgba(11,34,40,0.32);transform:translateY(-2px);background:var(--gold);color:#082022;border:3px solid rgba(0,0,0,0.06)}
+.amt.active:after{content:'\2713';position:absolute;right:14px;top:10px;font-size:18px;color:#082022}
+
+/* Button animations */
+.amt{transition:transform .12s ease, box-shadow .12s ease}
+.amt:active{transform:translateY(2px)}
+.donate{transition:transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s}
+.donate:hover{transform:translateY(-3px)}
+
+/* Confetti particles */
+.confetti-piece{position:fixed;width:10px;height:14px;pointer-events:none;opacity:0.95;border-radius:2px;z-index:9999}
+
+.card-footer .social a{color:var(--accent);text-decoration:none;font-weight:700}
+
+.custom{margin-top:12px}
+.custom-row{display:flex;align-items:center;gap:8px}
+.custom input{flex:1;padding:14px;border-radius:10px;border:0;background:#fff;color:#042826}
+.currency{font-weight:700;color:var(--muted)}
+.currency{font-weight:700;color:var(--muted)}
+
+.actions{margin-top:14px}
+.donate{width:100%;padding:16px;border-radius:14px;border:0;background:linear-gradient(90deg,var(--gold),var(--accent));color:#082022;font-weight:900;cursor:pointer;box-shadow:0 18px 50px rgba(11,34,40,0.32)}
+.donate:active{transform:translateY(2px)}
+
+.quick-pay{margin-top:12px}
+.quick-title{font-size:12px;color:var(--muted);margin:0 0 8px 0}
+.pay-icons{display:flex;gap:8px}
+.pay-icon{flex:1;padding:12px;background:linear-gradient(90deg, rgba(27,107,128,0.06), rgba(201,163,58,0.03));border-radius:10px;text-align:center;border:0;font-size:14px;color:#fff;font-weight:800}
+
+.card-footer{margin-top:12px;font-size:12px;color:var(--muted);text-align:center}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center;padding:20px}
+.modal[aria-hidden="false"]{display:flex}
+.modal-content{background:var(--card);padding:18px;border-radius:12px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(4,14,20,0.25);color:#042826}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.modal-actions button{padding:8px 12px;border-radius:8px;border:0}
+#confirm{background:var(--gold);color:#082022}
+#cancel{background:#e9eef0}
+
+/* responsive */
+@media (max-width:420px){.card{width:100%}}
+@media (max-width:720px){
+  .ayah-list{grid-template-columns:1fr}
+  .card{width:100%;padding:12px}
+  .card{min-height:100vh;border-radius:0}
+  .hero-title{font-size:20px}
+  .amt{font-size:22px;padding:18px}
+}
+
+/* RTL support helper: add .rtl to .ayah-block to force RTL formatting */
+.ayah-block.rtl .ayah-ar{direction:rtl;text-align:right}
+.ayah-block.rtl .ayah-es{direction:ltr;text-align:left}
+
+/* page background set on .container to a dark teal gradient for tablet wall mounting */
+/* (see .container at top) */
+
+/* Additional responsive refinements */
+@media (min-width:1025px){
+  .container{padding:48px}
+  .card{width:720px;max-width:90vw;padding:34px;border-radius:20px}
+  .hero-title{font-size:22px}
+  .ayah-ar{font-size:24px}
+  .amt{font-size:22px;min-height:86px}
+}
+
+@media (max-width:720px){
+  /* mobile / small tablet adjustments */
+  .container{padding:8px}
+  .card{width:100%;padding:18px;border-radius:12px}
+  .hero-title{font-size:18px}
+  .hero-ar.hero-ar-centered{font-size:22px}
+  .amounts{grid-template-columns:1fr;gap:10px}
+  .amt{font-size:20px;padding:16px;min-height:68px}
+  .donate{padding:14px;border-radius:12px}
+  .modal-content{max-width:92vw}
+}
+
+@media (max-width:420px){
+  /* phone portrait */
+  .titles h1{font-size:18px}
+  .subtitle{font-size:12px}
+  .hero-ar.hero-ar-centered{font-size:20px}
+  .ayah-ar{font-size:18px}
+  .amt{font-size:18px;padding:14px;min-height:62px}
+  .custom input{padding:12px}
+  .pay-icons{flex-direction:column}
+}
