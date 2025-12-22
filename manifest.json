@@ -1,7 +1,8 @@
 {
   "name": "Donaciones — Centre Cultural La Pau",
   "short_name": "Donaciones La Pau",
-  "start_url": ".",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#fffaf0",
   "theme_color": "#05363a",

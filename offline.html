@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#05363a">
+  <title>Sin conexión — Donaciones</title>
+  <style>
+    html,body{height:100%;margin:0;font-family:Arial,Helvetica,sans-serif;background:#fffaf0;color:#05363a;display:flex;align-items:center;justify-content:center}
+    .card{max-width:720px;padding:24px;border-radius:12px;text-align:center}
+    a{color:#05363a}
+    .logo{width:96px;height:auto;margin-bottom:12px}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img src="images/icon-192.png" alt="logo" class="logo">
+    <h1>Sin conexión</h1>
+    <p>No puedes conectarte ahora. Comprueba la red o vuelve a intentarlo más tarde.</p>
+    <p><a href="/">Volver al inicio</a></p>
+    <script>
+      // Intentar recargar cuando haya conexión
+      window.addEventListener('online', ()=>{ location.reload(); });
+    </script>
+  </main>
+</body>
+</html>
