@@ -6,45 +6,78 @@
 // 4) node payments/server.js
 
 const express = require('express');
-const Stripe = require('stripe');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 
 const app = express();
+
 app.use(bodyParser.json());
 app.use(cors());
 
-const stripe = Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_YOUR_SECRET_KEY');
-
-// Create a Checkout Session and return the URL to redirect the payer to
-app.post('/create-checkout-session', async (req, res) => {
+const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || null;
+let stripe = null;
+if(STRIPE_KEY){
   try{
-    const { amount } = req.body; // amount in euros
-    if(!amount || amount <= 0) return res.status(400).json({ error: 'Invalid amount' });
-
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
-      line_items: [
-        {
-          price_data: {
-            currency: 'eur',
-            product_data: { name: 'Donación — Centre Cultural La Pau' },
-            unit_amount: Math.round(amount * 100),
-          },
-          quantity: 1,
-        }
-      ],
-      mode: 'payment',
-      success_url: process.env.SUCCESS_URL || 'http://localhost:8000/success.html',
-      cancel_url: process.env.CANCEL_URL || 'http://localhost:8000',
-    });
-
-    res.json({ url: session.url });
+    stripe = require('stripe')(STRIPE_KEY);
+    console.log('Stripe mode: REAL (secret key present)');
   }catch(err){
-    console.error(err);
-    res.status(500).json({ error: 'server error' });
+    console.warn('Stripe library not available or invalid key, falling back to simulated mode', err);
+    stripe = null;
   }
+} else {
+  console.log('Stripe mode: SIMULATION (no secret key)');
+}
+
+// Create Checkout Session (real if stripe configured, otherwise simulated)
+app.post('/create-checkout-session', async (req, res) => {
+  const { amount } = req.body || {};
+  if(!amount || amount <= 0) return res.status(400).json({ error: 'Invalid amount' });
+
+  if(stripe){
+    try{
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        mode: 'payment',
+        line_items: [{ price_data: { currency: 'eur', product_data: { name: 'Donación — Centre Cultural La Pau' }, unit_amount: Math.round(amount*100) }, quantity: 1 }],
+        success_url: req.headers.origin + '/?session_id={CHECKOUT_SESSION_ID}',
+        cancel_url: req.headers.origin + '/'
+      });
+      return res.json({ url: session.url });
+    }catch(err){
+      console.error('Stripe error', err);
+      return res.status(500).json({ error: 'Stripe error' });
+    }
+  }
+
+  // Simulation mode: return simulated flag
+  return res.json({ simulated: true, message: 'Simulated checkout session (no Stripe key configured)' });
+});
+
+// Create PaymentIntent (for Payment Element flow) - simulated if no key
+app.post('/create-payment-intent', async (req, res) => {
+  const { amount } = req.body || {};
+  if(!amount || amount <= 0) return res.status(400).json({ error: 'Invalid amount' });
+
+  if(stripe){
+    try{
+      const pi = await stripe.paymentIntents.create({ amount: Math.round(amount*100), currency: 'eur' });
+      return res.json({ client_secret: pi.client_secret });
+    }catch(err){
+      console.error('Stripe PI error', err);
+      return res.status(500).json({ error: 'Stripe error' });
+    }
+  }
+
+  // Simulation mode: return fake client_secret
+  return res.json({ client_secret: 'simulated_client_secret_12345' });
+});
+
+// Webhook endpoint placeholder
+app.post('/webhook', bodyParser.raw({type: 'application/json'}), (req, res) => {
+  // In real deployment validate stripe signature using STRIPE_WEBHOOK_SECRET
+  console.log('Received webhook (raw body length):', req.body && req.body.length);
+  res.status(200).send('ok');
 });
 
 const port = process.env.PORT || 4242;
-app.listen(port, () => console.log(`Stripe example server listening on http://localhost:${port}`));
+app.listen(port, () => console.log(`Payment server listening on http://localhost:${port}`));

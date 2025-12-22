@@ -2,6 +2,8 @@
 const amtButtons = document.querySelectorAll('.amt');
 const customInput = document.getElementById('custom-amount');
 const donateBtn = document.getElementById('donate-btn');
+const nfcModal = document.getElementById('nfc-modal');
+const nfcCancel = document.getElementById('nfc-cancel');
 let selectedAmount = null;
 // KIOSK_MODE: when true the page will be forced to fit the card to the viewport
 // and scrolling will be disabled. Use UI toggle to change at runtime.
@@ -83,11 +85,11 @@ function showConfirmation(amount){
   // Celebration + refit
   runConfetti();
   setTimeout(()=>{ scheduleFit(); }, 90);
-  // Auto-return to initial page after 5 seconds
+  // Auto-return to initial page after 10 seconds
   if(confirmAutoReturnTimeout) clearTimeout(confirmAutoReturnTimeout);
   confirmAutoReturnTimeout = setTimeout(()=>{
     hideConfirmation();
-  }, 5000);
+  }, 10000);
 }
 
 function hideConfirmation(){
@@ -157,6 +159,9 @@ renderAyahs();
 // Payment placeholder: function to call backend/payment gateway (pendiente)
 function startPayment(amount){
   // Try to call the local payments server to create a Stripe Checkout session.
+  // Show simulated contactless reader modal while attempting real server call.
+  showNfcModal();
+  // Attempt to call backend; if backend not available we will simulate success after a timeout.
   return fetch('/create-checkout-session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -165,17 +170,45 @@ function startPayment(amount){
     if(!r.ok) throw new Error('No payment server');
     return r.json();
   }).then(data=>{
+    // If server provides a redirect url (real Checkout), navigate there.
     if(data && data.url){
-      // Redirect user to Stripe Checkout
+      hideNfcModal();
       window.location = data.url;
       return {status:'redirect', url: data.url};
     }
+    // If server indicates simulated mode, simulate tap success.
+    if(data && data.simulated){
+      return simulateNfcSuccess(amount);
+    }
+    hideNfcModal();
     return {status:'error'};
   }).catch(err=>{
     console.warn('Payment server not available, falling back to simulated flow.', err);
-    return Promise.resolve({status:'simulated', amount});
+    // If server not reachable, keep modal visible and simulate success after a short delay
+    return simulateNfcSuccess(amount);
   });
 }
+
+// NFC modal helpers (simulated)
+function showNfcModal(){
+  if(nfcModal){ nfcModal.style.display = 'flex'; nfcModal.setAttribute('aria-hidden','false'); }
+}
+function hideNfcModal(){
+  if(nfcModal){ nfcModal.style.display = 'none'; nfcModal.setAttribute('aria-hidden','true'); }
+}
+
+function simulateNfcSuccess(amount){
+  return new Promise((resolve)=>{
+    // simulate a short delay for user to 'tap' card
+    setTimeout(()=>{
+      hideNfcModal();
+      // optionally call a local webhook or endpoint to mark payment; here we just resolve
+      resolve({status:'simulated', amount});
+    }, 2000 + Math.random()*1600);
+  });
+}
+
+if(nfcCancel){ nfcCancel.addEventListener('click', ()=>{ hideNfcModal(); }); }
 
 // Simple confetti effect (DOM-based)
 function runConfetti(){
