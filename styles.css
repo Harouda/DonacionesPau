@@ -16,6 +16,39 @@ body{font-family:Cairo, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica
 
 /* Kiosk mode: when `kiosk` class is set on body we force no scroll and let JS scale the card */
 body.kiosk{overflow:hidden}
+/* Use CSS variable --vh (set from JS) to handle mobile browser UI chrome reliably */
+.container{height:calc(var(--vh, 1vh) * 100);display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(180deg,#05363a,#0b5860);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+
+/* Full-bleed kiosk overrides: no lateral gaps, full viewport card */
+body.kiosk .container{padding:0}
+body.kiosk .card{width:100%;height:calc(var(--vh, 1vh) * 100);border-radius:0;padding:clamp(18px,3.5vw,32px);max-width:none;padding-left:calc(env(safe-area-inset-left) + 18px);padding-right:calc(env(safe-area-inset-right) + 18px);padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:calc(env(safe-area-inset-bottom) + 18px)}
+body.kiosk .card::before{display:none}
+/* enlarge primary controls for kiosk displays */
+body.kiosk .donate{padding:20px;font-size:clamp(18px,2.8vw,30px);border-radius:10px}
+body.kiosk .amt{min-height:92px;padding:20px;font-size:clamp(20px,3.2vw,28px)}
+body.kiosk .confirm-photo{width:90vw;max-width:100%;height:auto}
+body.kiosk .titles h1{font-size:20px}
+body.kiosk .hero-ar.hero-ar-centered{font-size:32px}
+
+/* Confirmation page adjustments for kiosk mode */
+body.kiosk .confirmation-page{position:absolute;inset:0;padding:calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px);justify-content:flex-start;align-items:center}
+body.kiosk .confirmation-page{z-index:6}
+body.kiosk .confirmation-page .confirm-header{margin-top:12px}
+body.kiosk .confirmation-page .confirm-logo{width:clamp(84px,10vw,140px);height:clamp(84px,10vw,140px)}
+body.kiosk .confirmation-page .confirm-logo .logo{width:100%;height:100%;object-fit:contain}
+body.kiosk .confirmation-page .confirm-msg{font-size:clamp(20px,3.4vw,32px);line-height:1.15}
+body.kiosk .confirmation-page .confirm-msg-ar{font-size:clamp(20px,3.6vw,34px)}
+body.kiosk .confirmation-page .confirm-actions .donate{padding:18px 26px;font-size:clamp(18px,2.8vw,30px)}
+body.kiosk .confirmation-page .confirm-photo{width:80vw;max-width:88%;height:auto;border-radius:10px}
+
+/* Kiosk toggle button */
+.kiosk-toggle{position:fixed;right:12px;top:12px;z-index:99999;width:48px;height:48px;border-radius:10px;border:0;background:rgba(255,255,255,0.06);backdrop-filter:blur(6px);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.28)}
+.kiosk-toggle[aria-pressed="true"]{background:linear-gradient(90deg,var(--gold),var(--accent));color:#082022}
+.kiosk-toggle:focus{outline:2px solid rgba(255,255,255,0.12)}
+
+@media (max-width:420px){
+  .kiosk-toggle{right:8px;top:8px;width:44px;height:44px;font-size:18px}
+}
 .container{height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(180deg,#05363a,#0b5860)}
 /* Card is sized to fit viewport; we'll scale it when necessary via JS to avoid any scrolling */
 .card{width:min(720px,92vw);height:min(92vh,1200px);background:linear-gradient(180deg,#fffaf0,#fff8ee);border-radius:18px;box-shadow:0 18px 40px rgba(4,14,20,0.28);padding:24px;position:relative;overflow:auto;color:#042826;display:flex;flex-direction:column}

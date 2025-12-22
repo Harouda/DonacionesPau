@@ -4,8 +4,42 @@ const customInput = document.getElementById('custom-amount');
 const donateBtn = document.getElementById('donate-btn');
 let selectedAmount = null;
 // KIOSK_MODE: when true the page will be forced to fit the card to the viewport
-// and scrolling will be disabled. Set to false to allow normal scrolling behavior.
-const KIOSK_MODE = true;
+// and scrolling will be disabled. Use UI toggle to change at runtime.
+let KIOSK_MODE = true;
+
+// Kiosk toggle UI wiring (button added in HTML)
+function setKioskMode(enabled){
+  KIOSK_MODE = !!enabled;
+  const btn = document.getElementById('kiosk-toggle');
+  try{ if(KIOSK_MODE) document.body.classList.add('kiosk'); else document.body.classList.remove('kiosk'); }catch(e){}
+  if(btn) btn.setAttribute('aria-pressed', KIOSK_MODE? 'true' : 'false');
+  try{ localStorage.setItem('kiosk', KIOSK_MODE? '1' : '0'); }catch(e){}
+  scheduleFit();
+}
+
+// Initialize kiosk state from storage if available
+try{ const stored = localStorage.getItem('kiosk'); if(stored !== null) KIOSK_MODE = stored === '1'; }catch(e){}
+
+window.addEventListener('load', ()=>{
+  const btn = document.getElementById('kiosk-toggle');
+  if(btn){
+    btn.addEventListener('click', ()=>{ setKioskMode(!KIOSK_MODE); });
+    btn.setAttribute('aria-pressed', KIOSK_MODE? 'true' : 'false');
+  }
+  // apply initial state
+  setKioskMode(KIOSK_MODE);
+});
+
+// Set CSS --vh variable to handle mobile browser UI chrome (Safari dynamic bars)
+function setVh(){
+  const vh = window.innerHeight * 0.01;
+  document.documentElement.style.setProperty('--vh', `${vh}px`);
+}
+
+// update --vh on load/resize/orientation changes
+window.addEventListener('load', setVh);
+window.addEventListener('resize', setVh);
+window.addEventListener('orientationchange', ()=>{ setVh(); scheduleFit(); });
 
 // NOTE: card styling is kept light/cream for maximum legibility on dark background.
 
@@ -169,6 +203,13 @@ function fitCardToViewport(){
   const rect = card.getBoundingClientRect();
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+
+  // If kiosk mode is active, make the card full-bleed via CSS and skip JS scaling.
+  if(typeof KIOSK_MODE !== 'undefined' && KIOSK_MODE){
+    try{ document.body.classList.add('kiosk'); }catch(e){}
+    card.style.transform = '';
+    return;
+  }
 
   // Compute scale factor that fits both width and height.
   // If the card already fits, scale = 1.
