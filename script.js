@@ -159,9 +159,13 @@ renderAyahs();
 
 // Payment placeholder: function to call backend/payment gateway (pendiente)
 function startPayment(amount){
-  // Try to call the local payments server to create a Stripe Checkout session.
   // Show simulated contactless reader modal while attempting real server call.
   showNfcModal();
+  // In hosted environments (e.g. vercel.app) where no backend exists, force simulated flow.
+  const isLocal = ['localhost','127.0.0.1','::1'].includes(window.location.hostname);
+  if(!isLocal){
+    return simulateNfcSuccess(amount);
+  }
   // Attempt to call backend; if backend not available we will simulate success after a timeout.
   return fetch('/create-checkout-session', {
     method: 'POST',
