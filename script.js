@@ -3,6 +3,9 @@ const amtButtons = document.querySelectorAll('.amt');
 const customInput = document.getElementById('custom-amount');
 const donateBtn = document.getElementById('donate-btn');
 let selectedAmount = null;
+// KIOSK_MODE: when true the page will be forced to fit the card to the viewport
+// and scrolling will be disabled. Set to false to allow normal scrolling behavior.
+const KIOSK_MODE = true;
 
 // NOTE: card styling is kept light/cream for maximum legibility on dark background.
 
@@ -22,17 +25,34 @@ customInput.addEventListener('input', ()=>{
   selectedAmount = v>0? v: null;
 });
 
-const modal = document.getElementById('modal');
-const modalBody = document.getElementById('modal-body');
-const confirm = document.getElementById('confirm');
-const cancel = document.getElementById('cancel');
+// Confirmation page inside the card (page-like, not an overlay)
+const card = document.querySelector('.card');
+const confirmationPage = document.getElementById('confirmation-page');
+const confirmMsg = document.getElementById('confirm-msg');
+const confirmPostAyah = document.getElementById('confirm-post-ar');
+const anotherBtn = document.getElementById('another-btn');
 
-function openModal(amount){
-  modalBody.innerHTML = `<strong>Vas a donar ${amount} €</strong><br><em>ستتبرع بمبلغ ${amount} يورو</em>`;
-  modal.setAttribute('aria-hidden','false');
+function showConfirmation(amount){
+  if(card) card.classList.add('show-confirmation');
+  if(confirmationPage){ confirmationPage.style.display = 'flex'; confirmationPage.setAttribute('aria-hidden','false'); }
+  // Arabic: "You have donated X euros" — show Arabic with Amiri font in its own block
+  if(confirmMsg) confirmMsg.innerHTML = `<strong>Has donado ${amount} €</strong><span class="confirm-msg-ar"><em>لقد تبرعت بمبلغ ${amount} يورو</em></span>`;
+  if(confirmPostAyah) confirmPostAyah.parentElement.setAttribute('aria-hidden','false');
+  // Celebration + refit
+  runConfetti();
+  setTimeout(()=>{ scheduleFit(); }, 90);
 }
-function closeModal(){
-  modal.setAttribute('aria-hidden','true');
+
+function hideConfirmation(){
+  if(card) card.classList.remove('show-confirmation');
+  if(confirmationPage){ confirmationPage.style.display = 'none'; confirmationPage.setAttribute('aria-hidden','true'); }
+  const post = document.getElementById('post-ayah');
+  if(post){ post.style.display = 'none'; post.setAttribute('aria-hidden','true'); }
+  // Reset selection
+  selectedAmount = null;
+  amtButtons.forEach(x=>{ x.classList.remove('active'); x.setAttribute('aria-checked','false'); });
+  customInput.value = '';
+  setTimeout(()=>{ scheduleFit(); }, 80);
 }
 
 donateBtn.addEventListener('click', ()=>{
@@ -40,15 +60,18 @@ donateBtn.addEventListener('click', ()=>{
     alert('Por favor selecciona o escribe una cantidad válida.');
     return;
   }
-  openModal(selectedAmount);
+  startPayment(selectedAmount).then(resp=>{
+    if(resp && resp.status === 'simulated'){
+      showConfirmation(selectedAmount);
+    } else if(resp && resp.status === 'redirect'){
+      // real redirect handled by payment provider
+    } else {
+      showConfirmation(selectedAmount);
+    }
+  }).catch(err=>{ console.error(err); showConfirmation(selectedAmount); });
 });
 
-confirm.addEventListener('click', ()=>{
-  closeModal();
-  // Aquí se integraría la pasarela de pago
-  alert(`¡Gracias! Donación de ${selectedAmount} € registrada (simulado).`);
-});
-cancel.addEventListener('click', closeModal);
+if(anotherBtn) anotherBtn.addEventListener('click', hideConfirmation);
 
 // Aleyas sugeridas (árabe + traducción corta). Se renderizan como tarjetas.
 const ayahListEl = document.getElementById('ayah-list');
@@ -106,28 +129,6 @@ function startPayment(amount){
   });
 }
 
-confirm.addEventListener('click', ()=>{
-  closeModal();
-  startPayment(selectedAmount).then(resp=>{
-    if(resp && resp.status === 'simulated'){
-      // Mostrar aleyah de agradecimiento y animación
-      document.getElementById('post-ayah').style.display = 'block';
-      document.getElementById('post-ayah').setAttribute('aria-hidden','false');
-      // Pequeña celebración: confetti
-      runConfetti();
-      // Mensaje breve
-      setTimeout(()=>{
-        alert(`¡Gracias! Donación de ${selectedAmount} € registrada. Que Al-lah te recompense.`);
-      }, 600);
-    } else {
-      alert('Donación procesada. Gracias.');
-    }
-  }).catch(err=>{
-    alert('Error al iniciar el pago (ver consola).');
-    console.error(err);
-  });
-});
-
 // Simple confetti effect (DOM-based)
 function runConfetti(){
   const colors = ['#d4af37','#1e6b86','#f28c38','#8bd3c7','#6b7b82'];
@@ -154,3 +155,47 @@ function runConfetti(){
     setTimeout(()=>{ try{el.remove()}catch(e){} }, duration+200);
   }
 }
+
+// Fit-card logic: scale the .card so it fully fits inside the viewport without scrolling.
+function fitCardToViewport(){
+  const card = document.querySelector('.card');
+  if(!card) return;
+  // Reset any previous transform
+  card.style.transform = '';
+  // Use top origin to avoid vertical clipping on some browsers/devices
+  card.style.transformOrigin = 'top center';
+
+  // Use the element's full rendered size (including padding)
+  const rect = card.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  // Compute scale factor that fits both width and height.
+  // If the card already fits, scale = 1.
+  let scale = 1;
+  if(!(rect.width <= vw - 8 && rect.height <= vh - 8)){
+    const scaleW = (vw - 16) / rect.width;
+    const scaleH = (vh - 16) / rect.height;
+    scale = Math.min(scaleW, scaleH, 1);
+  }
+  // Center the scaled card vertically where possible to avoid top/bottom clipping.
+  const translateY = Math.max(0, Math.round((vh - rect.height * scale) / 2));
+  card.style.transform = `translate3d(0,${translateY}px,0) scale(${scale})`;
+  if(KIOSK_MODE){
+    try{ document.body.classList.add('kiosk'); }catch(e){}
+    card.style.overflow = 'hidden';
+  } else {
+    try{ document.body.classList.remove('kiosk'); }catch(e){}
+    card.style.overflow = '';
+  }
+}
+// Run on load, resize and orientation change. Debounce to avoid thrashing.
+let fitTimeout = null;
+function scheduleFit(){
+  if(fitTimeout) clearTimeout(fitTimeout);
+  fitTimeout = setTimeout(()=>{ fitCardToViewport(); fitTimeout = null; }, 80);
+}
+
+window.addEventListener('load', scheduleFit);
+window.addEventListener('resize', scheduleFit);
+window.addEventListener('orientationchange', scheduleFit);

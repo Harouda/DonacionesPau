@@ -56,32 +56,40 @@
           <button id="donate-btn" type="button" class="donate">Donar</button>
         </div>
 
-        <div class="quick-pay">
-          <p class="quick-title">Métodos rápidos</p>
-          <div class="pay-icons">
-            <div class="pay-icon">Tarjeta</div>
-            <div class="pay-icon">Bizum / QR</div>
-          </div>
-        </div>
+        <!-- quick-pay removed as requested -->
       </form>
 
       <footer class="card-footer">
         <p class="disclaimer">Gracias por tu apoyo. Contacto: c.culturalassalam@gmail.com</p>
         <p class="social">Síguenos en Facebook: <a href="https://www.facebook.com/centreculturallapau/?locale=ca_ES" target="_blank" rel="noopener">Centre Cultural La Pau</a></p>
       </footer>
+
+      <!-- Confirmation page inside the card (hidden by default) -->
+      <div id="confirmation-page" class="confirmation-page" aria-hidden="true" style="display:none">
+        <div class="confirm-header">
+          <div class="logo-wrap confirm-logo" aria-hidden="false">
+            <img src="images/logo_clean.png" onerror="this.onerror=null;this.src='images/logo.png'" alt="Logo Centre Cultural Islàmic La Pau" class="logo">
+          </div>
+          <h2 id="confirm-title">Donación recibida — شكراً</h2>
+        </div>
+        <div class="confirm-body">
+          <p id="confirm-msg" class="confirm-msg"></p>
+          <div id="confirm-ayah" class="ayah-post" aria-hidden="true">
+            <p class="ayah-ar" id="confirm-post-ar">إِنَّمَا يُوفَّى الصَّادِقُونَ أَجْرَهُمْ بِغَيْرِ حِسَابٍ</p>
+          </div>
+        </div>
+        <div class="confirm-actions">
+          <button id="another-btn" class="donate">Hacer otra donación</button>
+        </div>
+        <div class="confirm-extra" aria-hidden="true">
+          <!-- User-provided photo of the mezquita (no caption) -->
+          <img src="images/mezquita.jpg" alt="Foto de la mezquita" class="confirm-photo">
+        </div>
+      </div>
     </section>
   </main>
 
-  <div id="modal" class="modal" aria-hidden="true">
-    <div class="modal-content" role="dialog" aria-labelledby="modal-title">
-      <h2 id="modal-title">Confirmar donación</h2>
-      <p id="modal-body"></p>
-      <div class="modal-actions">
-        <button id="confirm">Confirmar</button>
-        <button id="cancel">Cancelar</button>
-      </div>
-    </div>
-  </div>
+  <!-- Confirmation view is rendered inside the card (page-like) -->
 
   <script src="script.js"></script>
 </body>

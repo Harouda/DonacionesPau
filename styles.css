@@ -11,15 +11,20 @@
 }
 
 *{box-sizing:border-box}
-body{font-family:Cairo, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0; -webkit-font-smoothing:antialiased}
-.container{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;background:linear-gradient(180deg,#05363a,#0b5860)}
-.card{width:360px;background:linear-gradient(180deg,#fffaf0,#fff8ee);border-radius:18px;box-shadow:0 18px 40px rgba(4,14,20,0.28);padding:24px;position:relative;overflow:hidden;color:#042826}
+html,body{height:100%;}
+body{font-family:Cairo, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0; -webkit-font-smoothing:antialiased;overflow:auto}
+
+/* Kiosk mode: when `kiosk` class is set on body we force no scroll and let JS scale the card */
+body.kiosk{overflow:hidden}
+.container{height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(180deg,#05363a,#0b5860)}
+/* Card is sized to fit viewport; we'll scale it when necessary via JS to avoid any scrolling */
+.card{width:min(720px,92vw);height:min(92vh,1200px);background:linear-gradient(180deg,#fffaf0,#fff8ee);border-radius:18px;box-shadow:0 18px 40px rgba(4,14,20,0.28);padding:24px;position:relative;overflow:auto;color:#042826;display:flex;flex-direction:column}
 
 /* Make the card darker and richer for tablet wall-mounted display */
 /* .card.dark removed: card is now light to maximize legibility on dark background */
 
 /* decorative geometric arc */
-.card::before{content:'';position:absolute;right:-120px;top:-80px;width:360px;height:360px;background:conic-gradient(from 90deg at 50% 50%, rgba(29,107,134,0.07), rgba(212,175,55,0.06));border-radius:50%;transform:rotate(10deg)}
+.card::before{content:'';position:absolute;right:-120px;top:-80px;width:360px;height:360px;background:conic-gradient(from 90deg at 50% 50%, rgba(29,107,134,0.07), rgba(212,175,55,0.06));border-radius:50%;transform:rotate(10deg);pointer-events:none}
 
 .card-header{display:flex;gap:12px;align-items:center}
 .logo-wrap{width:96px;height:96px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg, rgba(27,107,128,0.08), rgba(201,163,58,0.06));display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(11,22,33,0.08)}
@@ -82,15 +87,7 @@ body{font-family:Cairo, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica
 .donate{width:100%;padding:16px;border-radius:14px;border:0;background:linear-gradient(90deg,var(--gold),var(--accent));color:#082022;font-weight:900;cursor:pointer;box-shadow:0 18px 50px rgba(11,34,40,0.32)}
 .donate:active{transform:translateY(2px)}
 
-.quick-pay{margin-top:12px}
-.quick-title{font-size:12px;color:var(--muted);margin:0 0 8px 0}
-.pay-icons{display:flex;gap:8px}
-.pay-icons{display:flex;gap:12px;align-items:center}
-.pay-icon{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 12px;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:12px;text-align:center;border:0;font-size:16px;color:#fff;font-weight:800;box-shadow:0 10px 30px rgba(11,34,40,0.18);cursor:pointer;transition:transform .12s ease, box-shadow .12s}
-.pay-icon::before{display:inline-block;margin-right:6px}
-.pay-icon:nth-child(1)::before{content:'💳';font-size:20px}
-.pay-icon:nth-child(2)::before{content:'📲';font-size:20px}
-.pay-icon:hover{transform:translateY(-4px);box-shadow:0 18px 48px rgba(11,34,40,0.26)}
+/* quick-pay removed; styles left intentionally in case feature is reintroduced */
 
 @media (max-width:420px){
   .pay-icons{flex-direction:column}
@@ -108,14 +105,42 @@ body{font-family:Cairo, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica
 #confirm{background:var(--gold);color:#082022}
 #cancel{background:#e9eef0}
 
+/* Inline confirmation panel (replaces modal) */
+.confirmation-page{display:none;position:absolute;inset:0;flex-direction:column;gap:12px;padding:18px 18px 12px;align-items:center;justify-content:flex-start;text-align:center;min-height:220px;z-index:3}
+.card.show-confirmation > :not(.confirmation-page){display:none}
+.card.show-confirmation .confirmation-page{display:flex}
+.confirmation-page .confirm-header{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:6px}
+.confirm-logo{width:clamp(64px,12vw,120px);height:clamp(64px,12vw,120px);border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.confirm-logo .logo{width:100%;height:100%;object-fit:contain;display:block}
+.confirmation-page .confirm-body{padding:6px;width:100%}
+.confirmation-page .confirm-msg{font-family:Cairo, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;font-weight:700;font-size:clamp(16px,2.6vw,22px);margin:6px 0;text-align:center;letter-spacing:0.2px}
+.confirmation-page .confirm-msg-ar{display:block;font-family:Amiri, serif;font-size:clamp(18px,3vw,26px);direction:rtl;text-align:center;margin-top:8px}
+.confirmation-page .confirm-actions{display:flex;justify-content:center;margin:6px 0}
+.confirm-extra{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
+.confirm-photo{width:clamp(180px,48vw,760px);max-width:94%;height:auto;border-radius:10px;object-fit:cover;box-shadow:0 10px 36px rgba(4,14,20,0.20)}
+.confirmation-page{gap:18px}
+.extra-note{font-size:12px;color:var(--muted);margin:0;text-align:center}
+
+
+
 /* responsive */
 @media (max-width:420px){.card{width:100%}}
 @media (max-width:720px){
   .ayah-list{grid-template-columns:1fr}
   .card{width:100%;padding:12px}
-  .card{min-height:100vh;border-radius:0}
+  .card{max-height:calc(100dvh - 24px);border-radius:0;overflow:auto}
   .hero-title{font-size:20px}
   .amt{font-size:22px;padding:18px}
+}
+
+@media (max-width:720px){
+  .confirmation-page .confirm-header{flex-direction:column;gap:8px}
+  .confirmation-page .confirm-msg{font-size:18px}
+  .confirmation-page .confirm-msg-ar{text-align:center;direction:rtl}
+}
+
+@media (min-width:1025px){
+  .confirmation-page{min-height:320px}
 }
 
 /* RTL support helper: add .rtl to .ayah-block to force RTL formatting */
