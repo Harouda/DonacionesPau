@@ -41,6 +41,13 @@ window.addEventListener('load', setVh);
 window.addEventListener('resize', setVh);
 window.addEventListener('orientationchange', ()=>{ setVh(); scheduleFit(); });
 
+// Register service worker for PWA / Add-to-Home-Screen behavior
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('/sw.js').catch(err=>{ console.warn('SW registration failed', err); });
+  });
+}
+
 // NOTE: card styling is kept light/cream for maximum legibility on dark background.
 
 amtButtons.forEach(b=>{
@@ -65,6 +72,7 @@ const confirmationPage = document.getElementById('confirmation-page');
 const confirmMsg = document.getElementById('confirm-msg');
 const confirmPostAyah = document.getElementById('confirm-post-ar');
 const anotherBtn = document.getElementById('another-btn');
+let confirmAutoReturnTimeout = null;
 
 function showConfirmation(amount){
   if(card) card.classList.add('show-confirmation');
@@ -75,9 +83,15 @@ function showConfirmation(amount){
   // Celebration + refit
   runConfetti();
   setTimeout(()=>{ scheduleFit(); }, 90);
+  // Auto-return to initial page after 5 seconds
+  if(confirmAutoReturnTimeout) clearTimeout(confirmAutoReturnTimeout);
+  confirmAutoReturnTimeout = setTimeout(()=>{
+    hideConfirmation();
+  }, 5000);
 }
 
 function hideConfirmation(){
+  if(confirmAutoReturnTimeout) { clearTimeout(confirmAutoReturnTimeout); confirmAutoReturnTimeout = null; }
   if(card) card.classList.remove('show-confirmation');
   if(confirmationPage){ confirmationPage.style.display = 'none'; confirmationPage.setAttribute('aria-hidden','true'); }
   const post = document.getElementById('post-ayah');
