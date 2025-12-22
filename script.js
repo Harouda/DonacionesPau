@@ -5,6 +5,7 @@ const donateBtn = document.getElementById('donate-btn');
 const nfcModal = document.getElementById('nfc-modal');
 const nfcCancel = document.getElementById('nfc-cancel');
 let selectedAmount = null;
+let fitTimeout = null;
 // KIOSK_MODE: when true the page will be forced to fit the card to the viewport
 // and scrolling will be disabled. Use UI toggle to change at runtime.
 let KIOSK_MODE = true;
@@ -278,7 +279,6 @@ function fitCardToViewport(){
   }
 }
 // Run on load, resize and orientation change. Debounce to avoid thrashing.
-let fitTimeout = null;
 function scheduleFit(){
   if(fitTimeout) clearTimeout(fitTimeout);
   fitTimeout = setTimeout(()=>{ fitCardToViewport(); fitTimeout = null; }, 80);
