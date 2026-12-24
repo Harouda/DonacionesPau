@@ -57,6 +57,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let lang  = 'es';
 let langs = ['es'];
 let causes = [];
+let org = { name: $('org-name').textContent };
 let cause  = null;
 
 const t = (key, n) => (TEXTS[lang][key] || TEXTS.es[key] || '').replace('{n}', n);
@@ -64,13 +65,14 @@ const t = (key, n) => (TEXTS[lang][key] || TEXTS.es[key] || '').replace('{n}', n
 function setLang(code) {
   lang = code;
   document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.label)));
   document.querySelectorAll('.lang').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === code)));
+  $('org-name').textContent = (code === 'ar' && org.nameAr) || org.name;
   document.querySelectorAll('.cause-name').forEach((el, i) => { el.textContent = causes[i].name[code] || causes[i].name.es; });
-  setReader($('reader').dataset.state);
-  renderAyah();
+  if (!$('notice').hidden) $('notice').textContent = t('readerOff');
   renderKeypad();
-  $('thanks-ayah').textContent = verse(THANKS_AYAH);
 }
 
 function setCause(c) {
@@ -94,40 +96,38 @@ function span(className, text) {
   return s;
 }
 
-function applyConfig(cfg) {
-  $('org-name').textContent = cfg.org.name;
-  $('org-name-ar').textContent = cfg.org.nameAr;
-  $('org-contact').textContent = cfg.org.contact;
-  $('org-logo').src = cfg.org.logo;
+function euroButton(n, suggested) {
+  const b = button('amt', { amount: n }, () => startDonation(n));
+  b.append(String(n), document.createElement('small'));
+  b.lastChild.textContent = '€';
+  if (n === suggested) b.classList.add('gold');
+  return b;
+}
 
-  $('amounts').replaceChildren(...cfg.amounts.map((n) => {
-    const b = button('amt', { amount: n }, () => startDonation(n));
-    b.append(span('amt-n', n), span('amt-c', '€'));
-    return b;
-  }));
+function applyConfig(cfg) {
+  org = cfg.org;
+  $('org-logo').src = org.logo;
+  $('amounts').replaceChildren(...cfg.amounts.map((n) => euroButton(n, cfg.suggested)));
 
   langs = cfg.languages.filter((l) => TEXTS[l]);
   if (!langs.length) langs = ['es'];
   $('langs').replaceChildren(...langs.map((l) => {
     const b = button('lang', { lang: l }, () => setLang(l));
     b.lang = l;
-    b.textContent = LANG_NAMES[l];
+    b.textContent = LANG_CODES[l];
+    b.setAttribute('aria-label', LANG_NAMES[l]);
     return b;
   }));
   $('langs').hidden = langs.length < 2;
 
   // Con una sola causa no hay nada que elegir.
   causes = cfg.causes.filter((c) => c.enabled !== false);
-  $('causes-list').replaceChildren(...causes.map((c) => {
+  $('causes').replaceChildren(...causes.map((c) => {
     const b = button('cause', { cause: c.id }, () => setCause(c));
-    const ar = span('ar', c.name.ar || '');
-    ar.lang = 'ar';
-    ar.dir = 'rtl';
-    b.append(span('cause-name', ''), ar);
+    b.append(span('cause-name', ''));
     return b;
   }));
   $('causes').hidden = causes.length < 2;
-  $('app').classList.toggle('has-causes', causes.length > 1);
 
   setCause(causes[0] || null);
   setLang(langs[0]);
@@ -156,8 +156,17 @@ function armIdleReset() {
 document.addEventListener('pointerdown', armIdleReset);
 
 // ── Capas ───────────────────────────────────────────────────────────────────
-function show(id) { const el = $(id); el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); }
-function hide(id) { const el = $(id); el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); }
+// El fondo sigue a la capa abierta: noche en el inicio, primeras luces al pagar y amanecer al dar las gracias.
+function toggle(id, on) {
+  const el = $(id);
+  el.classList.toggle('on', on);
+  el.setAttribute('aria-hidden', String(!on));
+  const open = [...document.querySelectorAll('.screen.on')].pop();
+  document.body.dataset.stage = open ? open.id : 'home';
+  $('app').inert = !!open;
+}
+const show = (id) => toggle(id, true);
+const hide = (id) => toggle(id, false);
 
 function toast(msg, kind = '', ms = 6000) {
   const el = document.createElement('div');
@@ -168,48 +177,10 @@ function toast(msg, kind = '', ms = 6000) {
   setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); }, ms);
 }
 
-// ── Aleyas ──────────────────────────────────────────────────────────────────
-const ayahs = [
-  { ar: 'مَثَلُ الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ فِي سَبِيلِ اللَّهِ كَمَثَلِ حَبَّةٍ أَنبَتَتْ سَبْعَ سَنَابِلَ',
-    es: 'El ejemplo de quienes gastan sus bienes en el camino de Al-lah: como una semilla que produce siete espigas… (2:261)' },
-  { ar: 'الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ بِاللَّيْلِ وَالنَّهَارِ سِرًّا وَعَلَانِيَةً فَلَهُمْ أَجْرُهُمْ عِندَ رَبِّهِمْ',
-    es: 'Los que gastan sus bienes noche y día, en secreto y en público, tendrán su recompensa junto a su Señor. (2:274)' },
-  { ar: 'لَن تَنَالُوا الْبِرَّ حَتَّىٰ تُنفِقُوا مِمَّا تُحِبُّونَ',
-    es: 'No alcanzaréis la piedad hasta que no gastéis de lo que amáis. (3:92)' },
-  { ar: 'إِنَّ الْمُصَّدِّقِينَ وَالْمُصَّدِّقَاتِ وَأَقْرَضُوا اللَّهَ قَرْضًا حَسَنًا يُضَاعَفُ لَهُمْ وَلَهُمْ أَجْرٌ كَرِيمٌ',
-    es: 'A los hombres y mujeres que dan limosna y hacen a Al-lah un préstamo generoso, se les multiplicará y tendrán una recompensa generosa. (57:18)' },
-  { ar: 'وَمَا تُنفِقُوا مِنْ خَيْرٍ فَإِنَّ اللَّهَ بِهِ عَلِيمٌ',
-    es: 'Todo bien que gastéis, Al-lah lo conoce. (2:273)' }
-];
-const THANKS_AYAH = 'Lo que gastéis en caridad, Él os lo restituirá. Él es el mejor de los proveedores. (34:39)';
-let ayahIndex = 0;
-
-// Solo hay traducción española revisada. En otros idiomas se muestra la referencia
-// en lugar de una traducción improvisada del Corán.
-const verse = (es) => (lang === 'es' ? es : `${t('quran')} ${es.match(/\((\d+:\d+)\)$/)[1]}`);
-
-function renderAyah() {
-  $('ayah-ar').textContent = ayahs[ayahIndex].ar;
-  $('ayah-es').textContent = verse(ayahs[ayahIndex].es);
-}
-function rotateAyah() {
-  const box = $('ayah-ar').parentElement;
-  box.classList.add('fade');
-  setTimeout(() => {
-    ayahIndex = (ayahIndex + 1) % ayahs.length;
-    renderAyah();
-    box.classList.remove('fade');
-  }, 500);
-}
-renderAyah();
-setInterval(rotateAyah, 12000);
-
 // ── Estado del lector ───────────────────────────────────────────────────────
 function setReader(state) {
-  $('reader').dataset.state = state;
-  $('reader-label').textContent = t('r_' + state);
   const off = state === 'offline';
-  $('app').classList.toggle('reader-off', off);
+  document.body.classList.toggle('reader-off', off);
   $('notice').hidden = !off;
   if (off) $('notice').textContent = t('readerOff');
   $('demo-flag').hidden = state !== 'demo';
@@ -261,10 +232,10 @@ async function startDonation(amount) {
   const causeId = cause ? cause.id : undefined;
 
   hide('keypad');
-  $('pay-amount').textContent = fmt(amount);
   $('pay-cause').hidden = causes.length < 2;
-  $('pay-cause').textContent = cause ? `${cause.name[lang] || cause.name.es} · ${cause.name.ar || ''}` : '';
-  setPhase(t('connecting'));
+  $('pay-cause').textContent = cause ? cause.name[lang] || cause.name.es : '';
+  $('pay-amount').textContent = fmt(amount);
+  setPhase('');
   show('pay');
 
   let r = null;
@@ -288,7 +259,6 @@ async function startDonation(amount) {
   }
 
   payment = { id: r.data.id, amount };
-  setPhase(t('waiting'));
   const result = await waitForResult(r.data.id, my);
   if (my !== session) return;   // cancelado por el donante
 
@@ -327,7 +297,7 @@ async function waitForResult(id, my) {
 
     if (readerState === 'WAITING_FOR_PIN') setPhase(t('pin'));
     else if (found) setPhase(t('processing'));
-    else if (readerState === 'WAITING_FOR_CARD') setPhase(t('waiting'));
+    else if (readerState === 'WAITING_FOR_CARD') setPhase('');
 
     // El lector ha vuelto a reposo y SumUp no tiene ninguna transacción:
     // alguien canceló en el propio lector (o el cobro caducó).
@@ -374,43 +344,17 @@ let thanksTimer = null;
 
 function showThanks(amount) {
   $('thanks-amount').textContent = `${fmt(amount)} €`;
-  $('thanks-amount-ar').textContent = fmt(amount);
-  let left = THANKS_SECONDS;
-  $('thanks-count').textContent = left;
   show('thanks');
-  confetti();
 
-  clearInterval(thanksTimer);
-  thanksTimer = setInterval(() => {
-    left--;
-    $('thanks-count').textContent = Math.max(left, 0);
-    if (left <= 0) closeThanks();
-  }, 1000);
+  clearTimeout(thanksTimer);
+  thanksTimer = setTimeout(closeThanks, THANKS_SECONDS * 1000);
 }
 
 function closeThanks() {
-  clearInterval(thanksTimer);
+  clearTimeout(thanksTimer);
   hide('thanks');
   resetVisitor();
   checkStatus();
-}
-
-function confetti() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const colors = ['#dcb75f', '#0b4a54', '#136775', '#a87d22', '#37c67a'];
-  for (let i = 0; i < 50; i++) {
-    const el = document.createElement('div');
-    el.className = 'confetti';
-    el.style.left = `${Math.random() * 100}%`;
-    el.style.background = colors[i % colors.length];
-    document.body.appendChild(el);
-    const duration = 2200 + Math.random() * 1600;
-    el.animate([
-      { transform: `translate(0,0) rotate(${Math.random() * 360}deg)`, opacity: 1 },
-      { transform: `translate(${Math.random() * 240 - 120}px, ${innerHeight + 60}px) rotate(${Math.random() * 900}deg)`, opacity: .8 }
-    ], { duration, delay: Math.random() * 400, easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'forwards' })
-      .onfinish = () => el.remove();
-  }
 }
 
 // ── Teclado de otra cantidad ────────────────────────────────────────────────
@@ -428,8 +372,7 @@ function renderKeypad() {
   $('keypad-value').textContent = typed || '0';
   $('keypad-display').dataset.empty = typed ? 'false' : 'true';
   $('keypad-ok').disabled = !valid;
-  $('keypad-ok').textContent = valid ? `${t('donate')} ${typed} €` : t('donate');
-  $('keypad-hint').textContent = typed && n > limits.max ? t('max', limits.max) : '';
+  $('keypad-ok').textContent = typed && n > limits.max ? t('max', limits.max) : t('donate');
 }
 
 function openKeypad() {
@@ -446,8 +389,7 @@ function closeKeypad() {
 
 function pressKey(key) {
   armKeypadTimer();
-  if (key === 'clear') typed = '';
-  else if (key === 'back') typed = typed.slice(0, -1);
+  if (key === 'back') typed = typed.slice(0, -1);
   else if (typed.length < String(limits.max).length && !(typed === '' && key === '0')) typed += key;
   renderKeypad();
 }
@@ -458,8 +400,7 @@ document.querySelectorAll('.amt').forEach((btn) => {
 });
 $('other-btn').addEventListener('click', openKeypad);
 $('keypad-close').addEventListener('click', closeKeypad);
-$('keypad').addEventListener('click', (e) => { if (e.target === $('keypad')) closeKeypad(); });
-document.querySelectorAll('.key').forEach((btn) => {
+document.querySelectorAll('[data-key]').forEach((btn) => {
   btn.addEventListener('click', () => pressKey(btn.dataset.key));
 });
 $('keypad-ok').addEventListener('click', () => {
@@ -500,7 +441,7 @@ setInterval(() => {
 // Vista previa de pantallas sin cobrar nada:  /#preview=pay | thanks | keypad
 configured.then(() => {
   const preview = (location.hash.match(/preview=(\w+)/) || [])[1];
-  if (preview === 'pay')    { $('pay-amount').textContent = '20'; setPhase(t('waiting')); show('pay'); }
-  if (preview === 'thanks') { showThanks(20); clearInterval(thanksTimer); }
+  if (preview === 'pay')    { $('pay-amount').textContent = '20'; show('pay'); }
+  if (preview === 'thanks') { showThanks(20); clearTimeout(thanksTimer); }
   if (preview === 'keypad') { openKeypad(); pressKey('3'); pressKey('5'); clearTimeout(keypadTimer); }
 });

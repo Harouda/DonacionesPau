@@ -30,6 +30,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.png':  'image/png',
   '.jpg':  'image/jpeg',
+  '.webp': 'image/webp',
   '.svg':  'image/svg+xml'
 };
 
@@ -49,7 +50,7 @@ function readJsonBody(req) {
 
 function serveStatic(pathname, res) {
   const p = pathname === '/' ? '/index.html' : pathname;
-  const allowed = STATIC_FILES.has(p) || /^\/images\/[\w.-]+\.(png|jpg|svg)$/.test(p);
+  const allowed = STATIC_FILES.has(p) || /^\/images\/[\w.-]+\.(png|jpg|svg|webp)$/.test(p);
   if (!allowed) { res.writeHead(404); return res.end('No encontrado'); }
 
   fs.readFile(path.join(ROOT, p), (err, data) => {

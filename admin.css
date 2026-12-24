@@ -1,12 +1,12 @@
-/* Panel de la junta. Se usa en móvil y ordenador, siempre en claro. */
+/* Panel de cuentas. Se usa en móvil y ordenador, siempre en claro. */
 :root {
   color-scheme: light;
-  --bg: #f4f7f6; --card: #fff; --ink: #06262c; --muted: #4c6064;
-  --line: #d9e2e1; --teal: #136775; --bad: #a5322a;
+  --bg: #f7f5fa; --card: #fff; --ink: #21153a; --muted: #635a75;
+  --line: #e2dcec; --accent: #553a94; --bad: #a5322a;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 Zain, system-ui, "Segoe UI", Roboto, sans-serif; }
 main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 h1 { font-size: 24px; line-height: 1.25; margin: 0; }
@@ -15,13 +15,13 @@ p { margin: 0; }
 .muted { color: var(--muted); font-size: 14px; }
 .error { color: var(--bad); font-weight: 600; }
 .error:not(:empty) { margin: 12px 0; }
-.demo { margin-top: 16px; padding: 10px 14px; border-radius: 8px; background: #f6e7bf; font-weight: 600; }
+.demo { margin-top: 16px; padding: 10px 14px; border-radius: 8px; background: #ffe2ab; font-weight: 600; }
 
-button, input { font: inherit; color: inherit; min-height: 44px; border-radius: 8px; border: 1px solid #aebfbe; background: var(--card); padding: 0 14px; }
+button, input { font: inherit; color: inherit; min-height: 44px; border-radius: 8px; border: 1px solid #c4bad6; background: var(--card); padding: 0 14px; }
 button { cursor: pointer; }
-button:hover { border-color: var(--teal); }
-button.solid, .presets button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: #fff; }
-:focus-visible { outline: 3px solid #dcb75f; outline-offset: 2px; }
+button:hover { border-color: var(--accent); }
+button.solid, .presets button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+:focus-visible { outline: 3px solid #e0a13a; outline-offset: 2px; }
 
 .login { max-width: 360px; margin: 15vh auto 0; padding: 0 16px; display: grid; gap: 12px; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0; }
@@ -40,8 +40,8 @@ section { background: var(--card); border: 1px solid var(--line); border-radius:
 .axis i { position: absolute; left: 56px; right: 0; height: 1px; background: var(--line); }
 .bars { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 220px; }
 .bar { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.bar i { display: block; width: 100%; max-width: 24px; background: var(--teal); border-radius: 4px 4px 0 0; }
-.bar:hover { background: rgba(19,103,117,.08); }
+.bar i { display: block; width: 100%; max-width: 24px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.bar:hover { background: rgba(85,58,148,.08); }
 .ticks { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .tip { position: absolute; top: -8px; transform: translateX(-50%); padding: 6px 10px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; }
 

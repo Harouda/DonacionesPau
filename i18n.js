@@ -1,18 +1,17 @@
 'use strict';
 
-// Textos del quiosco. El árabe se ve siempre en pantalla; el visitante elige el otro idioma.
-const LANG_NAMES = { es: 'Español', ca: 'Català', fr: 'Français', en: 'English' };
+// Textos del quiosco. Pocos y cortos: la pantalla se entiende sin leer.
+const LANG_NAMES = { es: 'Español', ca: 'Català', fr: 'Français', en: 'English', ar: 'العربية' };
+const LANG_CODES = { es: 'ES', ca: 'CA', fr: 'FR', en: 'EN', ar: 'ع' };
 
 const TEXTS = {
   es: {
-    title: 'Dona a la mezquita', how: 'Toca una cantidad y acerca tu tarjeta al lector',
-    other: 'Otra cantidad', cause: '¿Para qué es tu donación?', methods: 'Pago con tarjeta, móvil o reloj',
-    donate: 'Donar', max: 'El máximo es {n} €', donation: 'Donación',
-    tap: 'Acerca tu tarjeta o móvil al lector', cancel: 'Cancelar',
-    connecting: 'Conectando con el lector…', waiting: 'Esperando la tarjeta…',
+    title: 'Dona a tu mezquita',
+    other: 'Otra cantidad', cause: '¿Para qué es tu donación?',
+    donate: 'Donar', max: 'El máximo es {n} €',
+    tap: 'Acerca tu tarjeta al lector', cancel: 'Cancelar',
     pin: 'Introduce el PIN en el lector', processing: 'Procesando el pago…', checking: 'Comprobando el pago…',
-    thanks: '¡Gracias!', donated: 'Has donado', back: 'Volver', quran: 'Corán',
-    r_online: 'Lector listo', r_offline: 'Lector sin conexión', r_demo: 'Modo demo', r_checking: 'Comprobando…',
+    thanks: 'Gracias', erase: 'Borrar', back: 'Volver',
     readerOff: 'El lector de tarjetas no está disponible ahora mismo. Avisa a un responsable.',
     e_network: 'No hay conexión con el servidor de pagos. Inténtalo de nuevo.',
     e_reader_offline: 'El lector está apagado o sin conexión.',
@@ -23,14 +22,12 @@ const TEXTS = {
     unconfirmed: 'No hemos podido confirmar el pago. Si el lector mostró «aprobado», tu donación se ha recibido.'
   },
   ca: {
-    title: 'Fes un donatiu a la mesquita', how: 'Toca una quantitat i acosta la targeta al lector',
-    other: 'Una altra quantitat', cause: 'Per a què és el teu donatiu?', methods: 'Pagament amb targeta, mòbil o rellotge',
-    donate: 'Donar', max: 'El màxim és {n} €', donation: 'Donatiu',
-    tap: 'Acosta la targeta o el mòbil al lector', cancel: 'Cancel·la',
-    connecting: 'Connectant amb el lector…', waiting: 'Esperant la targeta…',
+    title: 'Dona a la teva mesquita',
+    other: 'Una altra quantitat', cause: 'Per a què és el teu donatiu?',
+    donate: 'Donar', max: 'El màxim és {n} €',
+    tap: 'Acosta la targeta al lector', cancel: 'Cancel·la',
     pin: 'Introdueix el PIN al lector', processing: 'Processant el pagament…', checking: 'Comprovant el pagament…',
-    thanks: 'Gràcies!', donated: 'Has donat', back: 'Torna', quran: 'Alcorà',
-    r_online: 'Lector a punt', r_offline: 'Lector sense connexió', r_demo: 'Mode demo', r_checking: 'Comprovant…',
+    thanks: 'Gràcies', erase: 'Esborra', back: 'Torna',
     readerOff: 'El lector de targetes no està disponible ara mateix. Avisa un responsable.',
     e_network: 'No hi ha connexió amb el servidor de pagaments. Torna-ho a provar.',
     e_reader_offline: 'El lector està apagat o sense connexió.',
@@ -41,14 +38,12 @@ const TEXTS = {
     unconfirmed: 'No hem pogut confirmar el pagament. Si el lector ha mostrat «aprovat», hem rebut el teu donatiu.'
   },
   fr: {
-    title: 'Faites un don à la mosquée', how: 'Touchez un montant et approchez votre carte du lecteur',
-    other: 'Autre montant', cause: 'À quoi est destiné votre don ?', methods: 'Paiement par carte, téléphone ou montre',
-    donate: 'Donner', max: 'Le maximum est de {n} €', donation: 'Don',
-    tap: 'Approchez votre carte ou téléphone du lecteur', cancel: 'Annuler',
-    connecting: 'Connexion au lecteur…', waiting: 'En attente de la carte…',
+    title: 'Donnez à votre mosquée',
+    other: 'Autre montant', cause: 'À quoi est destiné votre don ?',
+    donate: 'Donner', max: 'Le maximum est de {n} €',
+    tap: 'Approchez votre carte du lecteur', cancel: 'Annuler',
     pin: 'Saisissez le code sur le lecteur', processing: 'Paiement en cours…', checking: 'Vérification du paiement…',
-    thanks: 'Merci !', donated: 'Vous avez donné', back: 'Retour', quran: 'Coran',
-    r_online: 'Lecteur prêt', r_offline: 'Lecteur hors ligne', r_demo: 'Mode démo', r_checking: 'Vérification…',
+    thanks: 'Merci', erase: 'Effacer', back: 'Retour',
     readerOff: 'Le lecteur de cartes n’est pas disponible. Prévenez un responsable.',
     e_network: 'Pas de connexion au serveur de paiement. Réessayez.',
     e_reader_offline: 'Le lecteur est éteint ou hors ligne.',
@@ -59,14 +54,12 @@ const TEXTS = {
     unconfirmed: 'Nous n’avons pas pu confirmer le paiement. Si le lecteur a affiché « approuvé », votre don a bien été reçu.'
   },
   en: {
-    title: 'Donate to the mosque', how: 'Tap an amount, then hold your card to the reader',
-    other: 'Other amount', cause: 'What is your donation for?', methods: 'Pay by card, phone or watch',
-    donate: 'Donate', max: 'The maximum is €{n}', donation: 'Donation',
-    tap: 'Hold your card or phone to the reader', cancel: 'Cancel',
-    connecting: 'Connecting to the reader…', waiting: 'Waiting for your card…',
+    title: 'Give to your mosque',
+    other: 'Other amount', cause: 'What is your donation for?',
+    donate: 'Donate', max: 'The maximum is €{n}',
+    tap: 'Hold your card to the reader', cancel: 'Cancel',
     pin: 'Enter your PIN on the reader', processing: 'Processing payment…', checking: 'Checking the payment…',
-    thanks: 'Thank you!', donated: 'You donated', back: 'Back', quran: 'Quran',
-    r_online: 'Reader ready', r_offline: 'Reader offline', r_demo: 'Demo mode', r_checking: 'Checking…',
+    thanks: 'Thank you', erase: 'Delete', back: 'Back',
     readerOff: 'The card reader is not available right now. Please tell a member of staff.',
     e_network: 'No connection to the payment server. Please try again.',
     e_reader_offline: 'The reader is off or not connected.',
@@ -75,5 +68,21 @@ const TEXTS = {
     failed: 'The payment was not completed. You have not been charged.',
     timeout: 'The time ran out. You can try again.',
     unconfirmed: 'We could not confirm the payment. If the reader showed “approved”, we have received your donation.'
+  },
+  ar: {
+    title: 'تبرّع لمسجدك',
+    other: 'مبلغ آخر', cause: 'لماذا تتبرّع؟',
+    donate: 'تبرّع', max: 'الحد الأقصى {n} €',
+    tap: 'قرّب بطاقتك من القارئ', cancel: 'إلغاء',
+    pin: 'أدخل الرمز السري على القارئ', processing: 'جارٍ معالجة الدفع…', checking: 'جارٍ التحقق من الدفع…',
+    thanks: 'جزاكم الله خيرًا', erase: 'حذف', back: 'رجوع',
+    readerOff: 'قارئ البطاقات غير متاح الآن. يُرجى إبلاغ أحد المسؤولين.',
+    e_network: 'لا يوجد اتصال بخادم الدفع. حاول مرة أخرى.',
+    e_reader_offline: 'القارئ مطفأ أو غير متصل.',
+    e_reader_busy: 'القارئ مشغول. حاول بعد بضع ثوانٍ.',
+    e_start: 'تعذّر بدء الدفع على القارئ.',
+    failed: 'لم تكتمل عملية الدفع، ولم يُخصم أي مبلغ.',
+    timeout: 'انتهت المهلة. يمكنك المحاولة مرة أخرى.',
+    unconfirmed: 'لم نتمكن من تأكيد الدفع. إذا ظهرت على القارئ عبارة «مقبول» فقد وصل تبرّعك.'
   }
 };

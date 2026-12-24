@@ -132,9 +132,9 @@ en español de una causa, en las cuentas aparecerá como una causa nueva.
 
 ## Cambiar cosas habituales
 
-- **Cantidades de los botones:** `amounts` en `kiosk.config.json`.
+- **Cantidades de los botones:** `amounts` en `kiosk.config.json`; `suggested` es la que sale destacada.
 - **Textos e idiomas:** `i18n.js`.
-- **Aleyas:** lista `ayahs` al principio de `script.js`.
+- **Imagen de fondo:** `images/noche-*.webp` y `images/alba-*.webp`. Se generan con `scripts/escena.html`.
 - **Requisitos del Solo:** firmware 3.3.39 o superior (se actualiza solo con wifi).
 
 ## Colaborar

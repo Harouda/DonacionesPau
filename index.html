@@ -3,153 +3,95 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#06262c">
+  <meta name="theme-color" content="#2d1f52">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Donaciones para mezquitas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Zain:wght@400;700;800&display=swap" rel="stylesheet">
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="images/icon-192.png">
   <link rel="apple-touch-icon" href="images/icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <div class="app" id="app">
-
-    <header class="top">
-      <img src="images/logo.svg" alt="" class="logo" id="org-logo">
-      <div class="names">
-        <p class="name-es" id="org-name">Mezquita de ejemplo</p>
-        <p class="name-ar" id="org-name-ar" lang="ar" dir="rtl">مسجد نموذجي</p>
-      </div>
-      <div class="reader" id="reader" data-state="checking">
-        <span class="reader-dot"></span>
-        <span id="reader-label">Comprobando…</span>
-      </div>
-    </header>
-
-    <main class="home">
-      <nav class="langs" id="langs" aria-label="Idioma / Language" hidden></nav>
-      <section class="intro">
-        <h1 data-t="title">Dona a la mezquita</h1>
-        <p class="intro-ar" lang="ar" dir="rtl">تبرّع للمسجد</p>
-        <p class="how" data-t="how">Toca una cantidad y acerca tu tarjeta al lector</p>
-        <p class="how how-ar" lang="ar" dir="rtl">اختر المبلغ ثم قرّب بطاقتك من القارئ</p>
-      </section>
-
-      <section class="pick" aria-label="Cantidad a donar">
-        <p class="notice" id="notice" hidden></p>
-        <div class="causes" id="causes" role="group" aria-labelledby="causes-title" hidden>
-          <p class="causes-title" id="causes-title"><span data-t="cause">¿Para qué es tu donación?</span></p>
-          <div class="causes-list" id="causes-list"></div>
-        </div>
-        <div class="amounts" id="amounts">
-          <button type="button" class="amt" data-amount="5"><span class="amt-n">5</span><span class="amt-c">€</span></button>
-          <button type="button" class="amt" data-amount="10"><span class="amt-n">10</span><span class="amt-c">€</span></button>
-          <button type="button" class="amt" data-amount="20"><span class="amt-n">20</span><span class="amt-c">€</span></button>
-          <button type="button" class="amt" data-amount="50"><span class="amt-n">50</span><span class="amt-c">€</span></button>
-        </div>
-        <button type="button" class="other" id="other-btn">
-          <span data-t="other">Otra cantidad</span><span class="sep" aria-hidden="true">·</span><span lang="ar" dir="rtl" class="ar">مبلغ آخر</span>
-        </button>
-      </section>
-
-      <figure class="ayah" aria-live="off">
-        <div class="ornament" aria-hidden="true"><span></span></div>
-        <blockquote>
-          <p class="ayah-ar" id="ayah-ar" lang="ar" dir="rtl"></p>
-          <p class="ayah-es" id="ayah-es"></p>
-        </blockquote>
-      </figure>
-    </main>
-
-    <footer class="foot">
-      <span data-t="methods">Pago con tarjeta, móvil o reloj</span>
-      <span class="foot-contact" id="org-contact"></span>
-    </footer>
+<body data-stage="home">
+  <!-- La misma mezquita de noche y al amanecer. Donar trae la luz. -->
+  <div class="scene" aria-hidden="true">
+    <picture><source media="(orientation: portrait)" srcset="images/noche-v.webp"><img src="images/noche-h.webp" alt=""></picture>
+    <picture class="dawn"><source media="(orientation: portrait)" srcset="images/alba-v.webp"><img src="images/alba-h.webp" alt=""></picture>
   </div>
 
-  <!-- Teclado para otra cantidad -->
-  <div class="screen scrim" id="keypad" aria-hidden="true">
-    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="keypad-title">
-      <button type="button" class="panel-close" id="keypad-close" aria-label="Cerrar">✕</button>
-      <h2 id="keypad-title"><span data-t="other">Otra cantidad</span> <span class="sep" aria-hidden="true">·</span> <span lang="ar" dir="rtl" class="ar">مبلغ آخر</span></h2>
-      <div class="display" id="keypad-display" data-empty="true"><span id="keypad-value">0</span><span class="display-c">€</span></div>
-      <div class="keys">
-        <button type="button" class="key" data-key="1">1</button>
-        <button type="button" class="key" data-key="2">2</button>
-        <button type="button" class="key" data-key="3">3</button>
-        <button type="button" class="key" data-key="4">4</button>
-        <button type="button" class="key" data-key="5">5</button>
-        <button type="button" class="key" data-key="6">6</button>
-        <button type="button" class="key" data-key="7">7</button>
-        <button type="button" class="key" data-key="8">8</button>
-        <button type="button" class="key" data-key="9">9</button>
-        <button type="button" class="key key-soft" data-key="clear" aria-label="Borrar todo">C</button>
-        <button type="button" class="key" data-key="0">0</button>
-        <button type="button" class="key key-soft" data-key="back" aria-label="Borrar">⌫</button>
-      </div>
-      <button type="button" class="primary" id="keypad-ok" disabled>Donar</button>
-      <p class="hint" id="keypad-hint"></p>
+  <header class="top">
+    <img src="images/logo.svg" alt="" class="logo" id="org-logo">
+    <p class="org" id="org-name">Mezquita de ejemplo</p>
+    <span class="demo-flag" id="demo-flag" hidden>Demo</span>
+    <nav class="langs" id="langs" aria-label="Idioma / Language" hidden></nav>
+  </header>
+
+  <main class="stage" id="app">
+    <h1><span class="t-main" data-t="title">Dona a tu mezquita</span><span class="t-ar" lang="ar" dir="rtl">تبرّع لمسجدك</span></h1>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <div class="causes" id="causes" role="group" data-label="cause" hidden></div>
+    <div class="amounts" id="amounts">
+      <button type="button" class="amt" data-amount="5">5<small>€</small></button>
+      <button type="button" class="amt" data-amount="10">10<small>€</small></button>
+      <button type="button" class="amt" data-amount="20">20<small>€</small></button>
+      <button type="button" class="amt" data-amount="50">50<small>€</small></button>
     </div>
-  </div>
+    <button type="button" class="quiet" id="other-btn" data-t="other">Otra cantidad</button>
+  </main>
 
-  <!-- Cobro en curso -->
-  <div class="screen pay" id="pay" aria-hidden="true">
-    <div class="pay-inner" role="dialog" aria-modal="true" aria-labelledby="pay-title">
-      <p class="pay-label"><span data-t="donation">Donación</span> <span class="sep" aria-hidden="true">·</span> <span lang="ar" dir="rtl" class="ar">تبرّع</span></p>
-      <p class="pay-cause" id="pay-cause" hidden></p>
-      <p class="pay-amount"><span id="pay-amount">0</span><span class="pay-c">€</span></p>
+  <section class="stage screen" id="keypad" role="dialog" aria-modal="true" data-label="other" aria-hidden="true">
+    <p class="figure" id="keypad-display" data-empty="true"><span id="keypad-value">0</span><small>€</small></p>
+    <div class="keys" dir="ltr">
+      <button type="button" class="key" data-key="1">1</button>
+      <button type="button" class="key" data-key="2">2</button>
+      <button type="button" class="key" data-key="3">3</button>
+      <button type="button" class="key" data-key="4">4</button>
+      <button type="button" class="key" data-key="5">5</button>
+      <button type="button" class="key" data-key="6">6</button>
+      <button type="button" class="key" data-key="7">7</button>
+      <button type="button" class="key" data-key="8">8</button>
+      <button type="button" class="key" data-key="9">9</button>
+      <button type="button" class="key soft" id="keypad-close" data-label="back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button type="button" class="key" data-key="0">0</button>
+      <button type="button" class="key soft" data-key="back" data-label="erase">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg></button>
+    </div>
+    <button type="button" class="gold" id="keypad-ok" data-t="donate" disabled>Donar</button>
+  </section>
 
-      <svg class="tap" viewBox="0 0 120 90" fill="none" aria-hidden="true">
-        <rect x="4" y="20" width="68" height="50" rx="7" stroke="currentColor" stroke-width="3"/>
-        <rect x="13" y="30" width="18" height="14" rx="3" fill="currentColor" opacity=".5"/>
-        <path d="M13 56h30M13 63h18" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".35"/>
-        <path class="wave w1" d="M84 31c6 8 6 20 0 28" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-        <path class="wave w2" d="M94 22c10 13 10 33 0 46" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-        <path class="wave w3" d="M104 13c14 19 14 45 0 64" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  <section class="stage screen" id="pay" role="dialog" aria-modal="true" aria-labelledby="pay-title" aria-hidden="true">
+    <p class="figure big"><span id="pay-amount">0</span><small>€</small></p>
+    <p class="pay-cause" id="pay-cause" hidden></p>
+    <div class="tap">
+      <svg viewBox="0 0 64 48" aria-hidden="true">
+        <rect x="3" y="11" width="34" height="25" rx="4"/><path d="M3 19h34"/>
+        <path class="wave" d="M44 17c3 4 3 10 0 14"/><path class="wave w2" d="M50 12c6 7 6 17 0 24"/><path class="wave w3" d="M56 7c9 10 9 24 0 34"/>
       </svg>
-
-      <h2 id="pay-title" data-t="tap">Acerca tu tarjeta o móvil al lector</h2>
-      <p class="pay-ar" lang="ar" dir="rtl">قرّب بطاقتك أو هاتفك من القارئ</p>
-      <p class="pay-phase" id="pay-phase" aria-live="polite">Conectando con el lector…</p>
-
-      <button type="button" class="ghost" id="pay-cancel"><span data-t="cancel">Cancelar</span> <span class="sep" aria-hidden="true">·</span> <span lang="ar" dir="rtl" class="ar">إلغاء</span></button>
+      <h2 id="pay-title" data-t="tap">Acerca tu tarjeta al lector</h2>
     </div>
-  </div>
+    <p class="phase" id="pay-phase" aria-live="polite"></p>
+    <button type="button" class="quiet" id="pay-cancel" data-t="cancel">Cancelar</button>
+  </section>
 
-  <!-- Gracias -->
-  <div class="screen thanks" id="thanks" aria-hidden="true">
-    <div class="thanks-inner" role="dialog" aria-modal="true" aria-labelledby="thanks-title">
-      <svg class="check" viewBox="0 0 96 96" fill="none" aria-hidden="true">
-        <circle cx="48" cy="48" r="43" stroke="currentColor" stroke-width="5"/>
-        <path d="M29 49.5 43 63l25-28" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <h2 id="thanks-title" data-t="thanks">¡Gracias!</h2>
-      <p class="thanks-ar" lang="ar" dir="rtl">جزاكم الله خيراً</p>
-      <p class="thanks-msg"><span data-t="donated">Has donado</span> <strong id="thanks-amount">0 €</strong></p>
-      <p class="thanks-msg-ar" lang="ar" dir="rtl">لقد تبرعت بمبلغ <strong id="thanks-amount-ar">0</strong> يورو</p>
-
-      <blockquote class="thanks-ayah">
-        <p class="ayah-ar" lang="ar" dir="rtl">وَمَا أَنفَقْتُم مِّن شَيْءٍ فَهُوَ يُخْلِفُهُ ۖ وَهُوَ خَيْرُ الرَّازِقِينَ</p>
-        <p class="ayah-es" id="thanks-ayah">Lo que gastéis en caridad, Él os lo restituirá. Él es el mejor de los proveedores. (34:39)</p>
-      </blockquote>
-
-      <button type="button" class="primary" id="thanks-close"><span data-t="back">Volver</span> <span id="thanks-count" class="count">8</span></button>
-    </div>
-  </div>
+  <section class="stage screen" id="thanks" role="dialog" aria-modal="true" aria-labelledby="thanks-title" aria-hidden="true">
+    <p class="given" id="thanks-amount">0 €</p>
+    <h2 id="thanks-title"><span class="t-main" data-t="thanks">Gracias</span><span class="t-ar" lang="ar" dir="rtl">جزاكم الله خيرًا</span></h2>
+    <button type="button" class="quiet" id="thanks-close" data-t="back">Volver</button>
+  </section>
 
   <!-- Aviso de configuración (solo lo ve quien instala la tablet) -->
-  <div class="screen setup" id="setup" aria-hidden="true">
-    <div class="setup-inner">
+  <section class="setup screen" id="setup" aria-hidden="true">
+    <div>
       <h2 id="setup-title">Tablet sin configurar</h2>
       <p id="setup-msg"></p>
     </div>
-  </div>
+  </section>
 
-  <div class="demo-flag" id="demo-flag" hidden>MODO DEMO · pagos simulados</div>
   <div id="toasts" class="toasts" aria-live="assertive"></div>
 
   <script src="i18n.js"></script>

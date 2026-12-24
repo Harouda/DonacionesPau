@@ -7,7 +7,8 @@
   },
   "timezone": "Europe/Madrid",
   "amounts": [5, 10, 20, 50],
-  "languages": ["es", "ca", "fr", "en"],
+  "suggested": 10,
+  "languages": ["es", "ca", "fr", "en", "ar"],
   "causes": [
     {
       "id": "general",
