@@ -88,7 +88,7 @@ h1, #thanks-title { font-weight: 800; line-height: 1; letter-spacing: -.015em; w
 h1 { font-size: calc(var(--u) * 5.4); }
 h1 span, h2 span { display: block; text-wrap: balance; }
 .t-ar { color: var(--gold); letter-spacing: 0; line-height: 1.35; font-size: .92em; }
-.stage:lang(en) .t-ar, .stage .t-ar { text-align: start; direction: inherit; }
+.stage .t-ar { text-align: start; direction: inherit; }
 html[lang="ar"] .t-ar { display: none; }
 html[lang="ar"] .t-main { line-height: 1.3; letter-spacing: 0; }
 
@@ -185,6 +185,14 @@ html[lang="ar"] .tap h2 { line-height: 1.35; }
 @media (max-width: 500px) {
   .org { display: none; }
   .lang { min-width: 44px; height: 44px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .stage { padding-top: 62px; padding-bottom: 10px; gap: 10px; }
+  h1 { font-size: 28px; }
+  .amt { height: 66px; }
+  .quiet { min-height: 48px; margin-top: 0; }
+  .notice { padding: 8px 14px; }
 }
 
 /* ── Configuración pendiente y avisos ─────────────────────────────────────── */
