@@ -1,0 +1,28 @@
+{
+  "org": {
+    "name": "Centre Cultural La Pau de Tarragona",
+    "nameAr": "المركز الثقافي الإسلامي السلام بطرغونة",
+    "contact": "c.culturalassalam@gmail.com",
+    "logo": "images/logo.png"
+  },
+  "timezone": "Europe/Madrid",
+  "amounts": [5, 10, 20, 50],
+  "languages": ["es", "ca", "fr", "en"],
+  "causes": [
+    {
+      "id": "general",
+      "enabled": true,
+      "name": { "es": "Mezquita", "ca": "Mesquita", "fr": "Mosquée", "en": "Mosque", "ar": "المسجد" }
+    },
+    {
+      "id": "obras",
+      "enabled": false,
+      "name": { "es": "Obras", "ca": "Obres", "fr": "Travaux", "en": "Building works", "ar": "البناء" }
+    },
+    {
+      "id": "zakat",
+      "enabled": false,
+      "name": { "es": "Zakat", "ca": "Zakat", "fr": "Zakat", "en": "Zakat", "ar": "الزكاة" }
+    }
+  ]
+}

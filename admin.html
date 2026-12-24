@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Cuentas — Donaciones</title>
+  <link rel="icon" href="images/icon-192.png">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <form class="login" id="login" hidden>
+    <h1>Cuentas del quiosco</h1>
+    <label for="token">Clave de la junta</label>
+    <input id="token" type="password" autocomplete="current-password" required>
+    <button type="submit" class="solid">Entrar</button>
+    <p class="error" id="login-error" role="alert"></p>
+  </form>
+
+  <main id="panel" hidden>
+    <header>
+      <div>
+        <h1>Donaciones con tarjeta</h1>
+        <p class="muted" id="org"></p>
+      </div>
+      <button type="button" id="logout">Salir</button>
+    </header>
+
+    <p class="demo" id="demo" hidden>Modo demo: estas cifras son inventadas.</p>
+
+    <form class="filters" id="filters">
+      <div class="presets" role="group" aria-label="Periodo">
+        <button type="button" data-preset="week">7 días</button>
+        <button type="button" data-preset="month">Este mes</button>
+        <button type="button" data-preset="last">Mes pasado</button>
+        <button type="button" data-preset="year">Este año</button>
+      </div>
+      <label>Desde <input type="date" id="from" required></label>
+      <label>Hasta <input type="date" id="to" required></label>
+      <button type="submit">Ver</button>
+      <button type="button" class="solid" id="csv">Descargar CSV</button>
+    </form>
+
+    <p class="error" id="error" role="alert"></p>
+
+    <div id="report" aria-live="polite">
+      <section class="summary">
+        <div><p class="muted">Total recaudado</p><p class="hero" id="total">—</p></div>
+        <div><p class="muted">Donaciones</p><p class="stat" id="count">—</p></div>
+        <div><p class="muted">Media</p><p class="stat" id="average">—</p></div>
+      </section>
+      <p class="muted" id="notes"></p>
+
+      <section>
+        <h2 id="chart-title">Por día</h2>
+        <div class="chart">
+          <div class="axis" id="axis" aria-hidden="true"></div>
+          <div class="bars" id="bars" role="img"></div>
+          <div class="ticks" id="ticks" aria-hidden="true"></div>
+          <div class="tip" id="tip" hidden></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Por causa</h2>
+        <table>
+          <thead><tr><th>Causa</th><th class="n">Donaciones</th><th class="n">Importe</th></tr></thead>
+          <tbody id="causes"></tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Últimas donaciones</h2>
+        <table>
+          <thead><tr><th>Fecha</th><th>Causa</th><th class="n">Importe</th></tr></thead>
+          <tbody id="donations"></tbody>
+        </table>
+        <p class="muted" id="more"></p>
+      </section>
+    </div>
+
+    <p class="muted source">Software libre (AGPL), gratuito para cualquier mezquita. <a href="https://github.com/Harouda/DonacionesPau" target="_blank" rel="noopener">Ver el código</a></p>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>

@@ -2,117 +2,157 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#05363a">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#06262c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Donaciones — La Pau</title>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="images/icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="container">
-    <section class="card" role="region" aria-labelledby="donar-title">
-      <header class="card-header">
-        <div class="logo-wrap" aria-hidden="false">
-          <img src="images/logo_clean.png" onerror="this.onerror=null;this.src='images/logo.png'" alt="Logo Centre Cultural Islàmic La Pau" class="logo">
-        </div>
-        <div class="titles">
-          <h1 id="donar-title">Centre Cultural La Pau de Tarragona</h1>
-          <p class="arabic-name">المركز الثقافي الإسلامي السلام بطرغونة</p>
-        </div>
-      </header>
+  <div class="app" id="app">
 
-      <!-- Hero: Donaciones para la mezquita (esp/arab) -->
-      <div class="hero">
-        <h2 class="hero-title">Donaciones para la mezquita</h2>
-        <p class="hero-ar hero-ar-centered">تبرعات للمسجد</p>
+    <header class="top">
+      <img src="images/logo.png" alt="" class="logo" id="org-logo">
+      <div class="names">
+        <p class="name-es" id="org-name">Centre Cultural La Pau de Tarragona</p>
+        <p class="name-ar" id="org-name-ar" lang="ar" dir="rtl">المركز الثقافي الإسلامي السلام بطرغونة</p>
       </div>
-
-      <div class="ayah-block" aria-live="polite">
-        <div class="ayah-main">
-          <p class="ayah-ar" id="ayah-ar">مَثَلُ الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ فِي سَبِيلِ اللَّهِ</p>
-          <p class="ayah-es" id="ayah-es">El ejemplo de quienes gastan sus bienes en el camino de Al-lah... (Sura 2:261)</p>
-        </div>
-        <div id="post-ayah" class="ayah-post" aria-hidden="true" style="display:none">
-          <p class="ayah-ar" id="post-ar">إِنَّمَا يُوفَّى الصَّادِقُونَ أَجْرَهُمْ بِغَيْرِ حِسَابٍ</p>
-        </div>
+      <div class="reader" id="reader" data-state="checking">
+        <span class="reader-dot"></span>
+        <span id="reader-label">Comprobando…</span>
       </div>
+    </header>
 
-      <form id="donation-form" class="donation" aria-label="Formulario de donación">
-        <div class="amounts" role="radiogroup" aria-label="Cantidades frecuentes">
-          <button type="button" class="amt" data-amount="5" aria-checked="false">5€</button>
-          <button type="button" class="amt" data-amount="10" aria-checked="false">10€</button>
-          <button type="button" class="amt" data-amount="20" aria-checked="false">20€</button>
-          <button type="button" class="amt" data-amount="50" aria-checked="false">50€</button>
-        </div>
+    <main class="home">
+      <nav class="langs" id="langs" aria-label="Idioma / Language" hidden></nav>
+      <section class="intro">
+        <h1 data-t="title">Dona a la mezquita</h1>
+        <p class="intro-ar" lang="ar" dir="rtl">تبرّع للمسجد</p>
+        <p class="how" data-t="how">Toca una cantidad y acerca tu tarjeta al lector</p>
+        <p class="how how-ar" lang="ar" dir="rtl">اختر المبلغ ثم قرّب بطاقتك من القارئ</p>
+      </section>
 
-        <div class="custom">
-          <label for="custom-amount">Otra cantidad</label>
-          <div class="custom-row">
-            <input id="custom-amount" type="number" min="1" placeholder="Ej. 30" aria-label="Cantidad personalizada en euros">
-            <span class="currency">€</span>
-          </div>
+      <section class="pick" aria-label="Cantidad a donar">
+        <p class="notice" id="notice" hidden></p>
+        <div class="causes" id="causes" role="group" aria-labelledby="causes-title" hidden>
+          <p class="causes-title" id="causes-title"><span data-t="cause">¿Para qué es tu donación?</span></p>
+          <div class="causes-list" id="causes-list"></div>
         </div>
+        <div class="amounts" id="amounts">
+          <button type="button" class="amt" data-amount="5"><span class="amt-n">5</span><span class="amt-c">€</span></button>
+          <button type="button" class="amt" data-amount="10"><span class="amt-n">10</span><span class="amt-c">€</span></button>
+          <button type="button" class="amt" data-amount="20"><span class="amt-n">20</span><span class="amt-c">€</span></button>
+          <button type="button" class="amt" data-amount="50"><span class="amt-n">50</span><span class="amt-c">€</span></button>
+        </div>
+        <button type="button" class="other" id="other-btn">
+          <span data-t="other">Otra cantidad</span><span class="sep" aria-hidden="true">·</span><span lang="ar" dir="rtl" class="ar">مبلغ آخر</span>
+        </button>
+      </section>
 
-        <div class="actions">
-          <button id="donate-btn" type="button" class="donate">Donar</button>
-        </div>
+      <figure class="ayah" aria-live="off">
+        <div class="ornament" aria-hidden="true"><span></span></div>
+        <blockquote>
+          <p class="ayah-ar" id="ayah-ar" lang="ar" dir="rtl"></p>
+          <p class="ayah-es" id="ayah-es"></p>
+        </blockquote>
+      </figure>
+    </main>
 
-        <!-- quick-pay removed as requested -->
-      </form>
+    <footer class="foot">
+      <span data-t="methods">Pago con tarjeta, móvil o reloj</span>
+      <span class="foot-contact" id="org-contact">c.culturalassalam@gmail.com</span>
+    </footer>
+  </div>
 
-      <footer class="card-footer">
-        <p class="disclaimer">Gracias por tu apoyo. Contacto: c.culturalassalam@gmail.com</p>
-        <p class="social">Síguenos en Facebook: <a href="https://www.facebook.com/centreculturallapau/?locale=ca_ES" target="_blank" rel="noopener">Centre Cultural La Pau</a></p>
-      </footer>
-
-      <!-- Confirmation page inside the card (hidden by default) -->
-      <div id="confirmation-page" class="confirmation-page" aria-hidden="true" style="display:none">
-        <div class="confirm-header">
-          <div class="logo-wrap confirm-logo" aria-hidden="false">
-            <img src="images/logo_clean.png" onerror="this.onerror=null;this.src='images/logo.png'" alt="Logo Centre Cultural Islàmic La Pau" class="logo">
-          </div>
-          <h2 id="confirm-title">Donación recibida — شكراً</h2>
-        </div>
-        <div class="confirm-body">
-          <p id="confirm-msg" class="confirm-msg"></p>
-          <div id="confirm-ayah" class="ayah-post" aria-hidden="true">
-            <p class="ayah-ar" id="confirm-post-ar">إِنَّمَا يُوفَّى الصَّادِقُونَ أَجْرَهُمْ بِغَيْرِ حِسَابٍ</p>
-          </div>
-        </div>
-        <div class="confirm-actions">
-          <button id="another-btn" class="donate">Hacer otra donación</button>
-        </div>
-        <div class="confirm-extra" aria-hidden="true">
-          <!-- User-provided photo of the mezquita (no caption) -->
-          <img src="images/mezquita.jpg" alt="Foto de la mezquita" class="confirm-photo">
-        </div>
+  <!-- Teclado para otra cantidad -->
+  <div class="screen scrim" id="keypad" aria-hidden="true">
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="keypad-title">
+      <button type="button" class="panel-close" id="keypad-close" aria-label="Cerrar">✕</button>
+      <h2 id="keypad-title"><span data-t="other">Otra cantidad</span> <span class="sep" aria-hidden="true">·</span> <span lang="ar" dir="rtl" class="ar">مبلغ آخر</span></h2>
+      <div class="display" id="keypad-display" data-empty="true"><span id="keypad-value">0</span><span class="display-c">€</span></div>
+      <div class="keys">
+        <button type="button" class="key" data-key="1">1</button>
+        <button type="button" class="key" data-key="2">2</button>
+        <button type="button" class="key" data-key="3">3</button>
+        <button type="button" class="key" data-key="4">4</button>
+        <button type="button" class="key" data-key="5">5</button>
+        <button type="button" class="key" data-key="6">6</button>
+        <button type="button" class="key" data-key="7">7</button>
+        <button type="button" class="key" data-key="8">8</button>
+        <button type="button" class="key" data-key="9">9</button>
+        <button type="button" class="key key-soft" data-key="clear" aria-label="Borrar todo">C</button>
+        <button type="button" class="key" data-key="0">0</button>
+        <button type="button" class="key key-soft" data-key="back" aria-label="Borrar">⌫</button>
       </div>
-    </section>
-  </main>
-
-  <!-- Confirmation view is rendered inside the card (page-like) -->
-  <!-- Kiosk toggle (visible) -->
-  <button id="kiosk-toggle" class="kiosk-toggle" aria-pressed="true" aria-label="Activar modo quiosco">🖥️</button>
-
-  <!-- NFC / Contactless modal (simulado) -->
-  <div id="nfc-modal" class="modal" aria-hidden="true">
-    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="nfc-title">
-      <h3 id="nfc-title">Acerque su tarjeta</h3>
-      <p id="nfc-msg">Mantén la tarjeta cerca del lector hasta que se confirme el pago.</p>
-      <div style="display:flex;gap:12px;align-items:center;justify-content:center;margin-top:12px">
-        <div id="nfc-spinner" style="width:48px;height:48px;border-radius:50%;background:linear-gradient(90deg,var(--gold),var(--accent));display:flex;align-items:center;justify-content:center;color:#082022;font-weight:800">Tap</div>
-      </div>
-      <div class="modal-actions" style="margin-top:16px">
-        <button id="nfc-cancel" type="button">Cancelar</button>
-      </div>
+      <button type="button" class="primary" id="keypad-ok" disabled>Donar</button>
+      <p class="hint" id="keypad-hint"></p>
     </div>
   </div>
 
+  <!-- Cobro en curso -->
+  <div class="screen pay" id="pay" aria-hidden="true">
+    <div class="pay-inner" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+      <p class="pay-label"><span data-t="donation">Donación</span> <span class="sep" aria-hidden="true">·</span> <span lang="ar" dir="rtl" class="ar">تبرّع</span></p>
+      <p class="pay-cause" id="pay-cause" hidden></p>
+      <p class="pay-amount"><span id="pay-amount">0</span><span class="pay-c">€</span></p>
+
+      <svg class="tap" viewBox="0 0 120 90" fill="none" aria-hidden="true">
+        <rect x="4" y="20" width="68" height="50" rx="7" stroke="currentColor" stroke-width="3"/>
+        <rect x="13" y="30" width="18" height="14" rx="3" fill="currentColor" opacity=".5"/>
+        <path d="M13 56h30M13 63h18" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+        <path class="wave w1" d="M84 31c6 8 6 20 0 28" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <path class="wave w2" d="M94 22c10 13 10 33 0 46" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <path class="wave w3" d="M104 13c14 19 14 45 0 64" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+
+      <h2 id="pay-title" data-t="tap">Acerca tu tarjeta o móvil al lector</h2>
+      <p class="pay-ar" lang="ar" dir="rtl">قرّب بطاقتك أو هاتفك من القارئ</p>
+      <p class="pay-phase" id="pay-phase" aria-live="polite">Conectando con el lector…</p>
+
+      <button type="button" class="ghost" id="pay-cancel"><span data-t="cancel">Cancelar</span> <span class="sep" aria-hidden="true">·</span> <span lang="ar" dir="rtl" class="ar">إلغاء</span></button>
+    </div>
+  </div>
+
+  <!-- Gracias -->
+  <div class="screen thanks" id="thanks" aria-hidden="true">
+    <div class="thanks-inner" role="dialog" aria-modal="true" aria-labelledby="thanks-title">
+      <svg class="check" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <circle cx="48" cy="48" r="43" stroke="currentColor" stroke-width="5"/>
+        <path d="M29 49.5 43 63l25-28" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h2 id="thanks-title" data-t="thanks">¡Gracias!</h2>
+      <p class="thanks-ar" lang="ar" dir="rtl">جزاكم الله خيراً</p>
+      <p class="thanks-msg"><span data-t="donated">Has donado</span> <strong id="thanks-amount">0 €</strong></p>
+      <p class="thanks-msg-ar" lang="ar" dir="rtl">لقد تبرعت بمبلغ <strong id="thanks-amount-ar">0</strong> يورو</p>
+
+      <blockquote class="thanks-ayah">
+        <p class="ayah-ar" lang="ar" dir="rtl">وَمَا أَنفَقْتُم مِّن شَيْءٍ فَهُوَ يُخْلِفُهُ ۖ وَهُوَ خَيْرُ الرَّازِقِينَ</p>
+        <p class="ayah-es" id="thanks-ayah">Lo que gastéis en caridad, Él os lo restituirá. Él es el mejor de los proveedores. (34:39)</p>
+      </blockquote>
+
+      <button type="button" class="primary" id="thanks-close"><span data-t="back">Volver</span> <span id="thanks-count" class="count">8</span></button>
+    </div>
+  </div>
+
+  <!-- Aviso de configuración (solo lo ve quien instala la tablet) -->
+  <div class="screen setup" id="setup" aria-hidden="true">
+    <div class="setup-inner">
+      <h2 id="setup-title">Tablet sin configurar</h2>
+      <p id="setup-msg"></p>
+    </div>
+  </div>
+
+  <div class="demo-flag" id="demo-flag" hidden>MODO DEMO · pagos simulados</div>
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+
+  <script src="i18n.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

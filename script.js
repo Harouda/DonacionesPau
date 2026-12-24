@@ -1,293 +1,506 @@
-// Minimal interaction: select amount, custom amount, open modal to confirm
-const amtButtons = document.querySelectorAll('.amt');
-const customInput = document.getElementById('custom-amount');
-const donateBtn = document.getElementById('donate-btn');
-const nfcModal = document.getElementById('nfc-modal');
-const nfcCancel = document.getElementById('nfc-cancel');
-let selectedAmount = null;
-let fitTimeout = null;
-// KIOSK_MODE: when true the page will be forced to fit the card to the viewport
-// and scrolling will be disabled. Use UI toggle to change at runtime.
-let KIOSK_MODE = true;
+'use strict';
 
-// Kiosk toggle UI wiring (button added in HTML)
-function setKioskMode(enabled){
-  KIOSK_MODE = !!enabled;
-  const btn = document.getElementById('kiosk-toggle');
-  try{ if(KIOSK_MODE) document.body.classList.add('kiosk'); else document.body.classList.remove('kiosk'); }catch(e){}
-  if(btn) btn.setAttribute('aria-pressed', KIOSK_MODE? 'true' : 'false');
-  try{ localStorage.setItem('kiosk', KIOSK_MODE? '1' : '0'); }catch(e){}
-  scheduleFit();
+// Quiosco de donaciones: la tablet muestra esta pantalla y el cobro se hace
+// en el lector SumUp Solo. Tocar una cantidad envía el cobro al lector.
+
+const $ = (id) => document.getElementById(id);
+
+const POLL_MS        = 1500;    // cada cuánto se pregunta por el resultado
+const PAY_TIMEOUT_MS = 90000;   // tiempo máximo esperando la tarjeta
+const THANKS_SECONDS = 8;
+const KEYPAD_IDLE_MS = 30000;   // el teclado se cierra solo si nadie lo toca
+const STATUS_MS      = 20000;
+const LATE_CHECKS    = 10;      // consultas extra tras cancelar, por si la tarjeta ya se había leído
+const IDLE_RESET_MS  = 45000;   // vuelve al idioma y la causa por defecto para el siguiente visitante
+
+let limits  = { min: 1, max: 1000 };
+let session = 0;      // cambia en cada intento de pago; invalida respuestas viejas
+let paying  = false;
+let payment = null;   // { id, amount } del cobro que está en el lector
+const loadedAt = Date.now();
+
+// ── Clave de la tablet ──────────────────────────────────────────────────────
+// Se entrega una vez abriendo  /?key=CLAVE  y queda guardada en la tablet.
+function store(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, value);
+  } catch (e) { /* almacenamiento no disponible */ }
+  return null;
 }
 
-// Initialize kiosk state from storage if available
-try{ const stored = localStorage.getItem('kiosk'); if(stored !== null) KIOSK_MODE = stored === '1'; }catch(e){}
-
-window.addEventListener('load', ()=>{
-  const btn = document.getElementById('kiosk-toggle');
-  if(btn){
-    btn.addEventListener('click', ()=>{ setKioskMode(!KIOSK_MODE); });
-    btn.setAttribute('aria-pressed', KIOSK_MODE? 'true' : 'false');
-  }
-  // apply initial state
-  setKioskMode(KIOSK_MODE);
-});
-
-// Set CSS --vh variable to handle mobile browser UI chrome (Safari dynamic bars)
-function setVh(){
-  const vh = window.innerHeight * 0.01;
-  document.documentElement.style.setProperty('--vh', `${vh}px`);
+const params = new URLSearchParams(location.search);
+if (params.get('key')) {
+  store('kioskToken', params.get('key'));
+  params.delete('key');
+  const rest = params.toString();
+  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
 }
+const kioskToken = store('kioskToken') || '';
 
-// update --vh on load/resize/orientation changes
-window.addEventListener('load', setVh);
-window.addEventListener('resize', setVh);
-window.addEventListener('orientationchange', ()=>{ setVh(); scheduleFit(); });
-
-// Register service worker for PWA / Add-to-Home-Screen behavior
-if('serviceWorker' in navigator){
-  window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('/sw.js').catch(err=>{ console.warn('SW registration failed', err); });
+async function api(path, { method = 'GET', body } = {}) {
+  const resp = await fetch(path, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Kiosk-Token': kioskToken },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(12000)
   });
+  let data = {};
+  try { data = await resp.json(); } catch (e) { /* respuesta sin JSON */ }
+  return { ok: resp.ok, status: resp.status, data };
 }
 
-// NOTE: card styling is kept light/cream for maximum legibility on dark background.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-amtButtons.forEach(b=>{
-  b.addEventListener('click', ()=>{
-    amtButtons.forEach(x=>{ x.classList.remove('active'); x.setAttribute('aria-checked','false'); });
-    b.classList.add('active');
-    b.setAttribute('aria-checked','true');
-    selectedAmount = Number(b.dataset.amount);
-    customInput.value = '';
-  })
-});
+// ── Idioma, causas y datos de la mezquita (kiosk.config.json) ────────────────
+let lang  = 'es';
+let langs = ['es'];
+let causes = [];
+let cause  = null;
 
-customInput.addEventListener('input', ()=>{
-  amtButtons.forEach(x=>{ x.classList.remove('active'); x.setAttribute('aria-checked','false'); });
-  const v = Number(customInput.value);
-  selectedAmount = v>0? v: null;
-});
+const t = (key, n) => (TEXTS[lang][key] || TEXTS.es[key] || '').replace('{n}', n);
 
-// Confirmation page inside the card (page-like, not an overlay)
-const card = document.querySelector('.card');
-const confirmationPage = document.getElementById('confirmation-page');
-const confirmMsg = document.getElementById('confirm-msg');
-const confirmPostAyah = document.getElementById('confirm-post-ar');
-const anotherBtn = document.getElementById('another-btn');
-let confirmAutoReturnTimeout = null;
-
-function showConfirmation(amount){
-  if(card) card.classList.add('show-confirmation');
-  if(confirmationPage){ confirmationPage.style.display = 'flex'; confirmationPage.setAttribute('aria-hidden','false'); }
-  // Arabic: "You have donated X euros" — show Arabic with Amiri font in its own block
-  if(confirmMsg) confirmMsg.innerHTML = `<strong>Has donado ${amount} €</strong><span class="confirm-msg-ar"><em>لقد تبرعت بمبلغ ${amount} يورو</em></span>`;
-  if(confirmPostAyah) confirmPostAyah.parentElement.setAttribute('aria-hidden','false');
-  // Celebration + refit
-  runConfetti();
-  setTimeout(()=>{ scheduleFit(); }, 90);
-  // Auto-return to initial page after 10 seconds
-  if(confirmAutoReturnTimeout) clearTimeout(confirmAutoReturnTimeout);
-  confirmAutoReturnTimeout = setTimeout(()=>{
-    hideConfirmation();
-  }, 10000);
+function setLang(code) {
+  lang = code;
+  document.documentElement.lang = code;
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('.lang').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === code)));
+  document.querySelectorAll('.cause-name').forEach((el, i) => { el.textContent = causes[i].name[code] || causes[i].name.es; });
+  setReader($('reader').dataset.state);
+  renderAyah();
+  renderKeypad();
+  $('thanks-ayah').textContent = verse(THANKS_AYAH);
 }
 
-function hideConfirmation(){
-  if(confirmAutoReturnTimeout) { clearTimeout(confirmAutoReturnTimeout); confirmAutoReturnTimeout = null; }
-  if(card) card.classList.remove('show-confirmation');
-  if(confirmationPage){ confirmationPage.style.display = 'none'; confirmationPage.setAttribute('aria-hidden','true'); }
-  const post = document.getElementById('post-ayah');
-  if(post){ post.style.display = 'none'; post.setAttribute('aria-hidden','true'); }
-  // Reset selection
-  selectedAmount = null;
-  amtButtons.forEach(x=>{ x.classList.remove('active'); x.setAttribute('aria-checked','false'); });
-  customInput.value = '';
-  setTimeout(()=>{ scheduleFit(); }, 80);
+function setCause(c) {
+  cause = c;
+  document.querySelectorAll('.cause').forEach((b) => b.setAttribute('aria-pressed', String(!!c && b.dataset.cause === c.id)));
 }
 
-donateBtn.addEventListener('click', ()=>{
-  if(!selectedAmount){
-    alert('Por favor selecciona o escribe una cantidad válida.');
-    return;
-  }
-  startPayment(selectedAmount).then(resp=>{
-    if(resp && resp.status === 'simulated'){
-      showConfirmation(selectedAmount);
-    } else if(resp && resp.status === 'redirect'){
-      // real redirect handled by payment provider
-    } else {
-      showConfirmation(selectedAmount);
-    }
-  }).catch(err=>{ console.error(err); showConfirmation(selectedAmount); });
-});
+function button(className, data, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = className;
+  Object.assign(b.dataset, data);
+  b.addEventListener('click', onClick);
+  return b;
+}
 
-if(anotherBtn) anotherBtn.addEventListener('click', hideConfirmation);
+function span(className, text) {
+  const s = document.createElement('span');
+  s.className = className;
+  s.textContent = text;
+  return s;
+}
 
-// Aleyas sugeridas (árabe + traducción corta). Se renderizan como tarjetas.
-const ayahListEl = document.getElementById('ayah-list');
-const ayahAr = document.getElementById('ayah-ar');
+function applyConfig(cfg) {
+  $('org-name').textContent = cfg.org.name;
+  $('org-name-ar').textContent = cfg.org.nameAr;
+  $('org-contact').textContent = cfg.org.contact;
+  $('org-logo').src = cfg.org.logo;
 
+  $('amounts').replaceChildren(...cfg.amounts.map((n) => {
+    const b = button('amt', { amount: n }, () => startDonation(n));
+    b.append(span('amt-n', n), span('amt-c', '€'));
+    return b;
+  }));
+
+  langs = cfg.languages.filter((l) => TEXTS[l]);
+  if (!langs.length) langs = ['es'];
+  $('langs').replaceChildren(...langs.map((l) => {
+    const b = button('lang', { lang: l }, () => setLang(l));
+    b.lang = l;
+    b.textContent = LANG_NAMES[l];
+    return b;
+  }));
+  $('langs').hidden = langs.length < 2;
+
+  // Con una sola causa no hay nada que elegir.
+  causes = cfg.causes.filter((c) => c.enabled !== false);
+  $('causes-list').replaceChildren(...causes.map((c) => {
+    const b = button('cause', { cause: c.id }, () => setCause(c));
+    const ar = span('ar', c.name.ar || '');
+    ar.lang = 'ar';
+    ar.dir = 'rtl';
+    b.append(span('cause-name', ''), ar);
+    return b;
+  }));
+  $('causes').hidden = causes.length < 2;
+  $('app').classList.toggle('has-causes', causes.length > 1);
+
+  setCause(causes[0] || null);
+  setLang(langs[0]);
+}
+
+async function loadConfig() {
+  try {
+    const r = await fetch('/kiosk.config.json', { cache: 'no-store' });
+    if (r.ok) applyConfig(await r.json());
+  } catch (e) { /* se queda lo que trae index.html */ }
+}
+
+// Cada visitante empieza de cero.
+function resetVisitor() {
+  if (causes.length) setCause(causes[0]);
+  if (lang !== langs[0]) setLang(langs[0]);
+}
+let idleTimer = null;
+function armIdleReset() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (paying || document.querySelector('.screen.on')) armIdleReset();
+    else resetVisitor();
+  }, IDLE_RESET_MS);
+}
+document.addEventListener('pointerdown', armIdleReset);
+
+// ── Capas ───────────────────────────────────────────────────────────────────
+function show(id) { const el = $(id); el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); }
+function hide(id) { const el = $(id); el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); }
+
+function toast(msg, kind = '', ms = 6000) {
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.textContent = msg;
+  $('toasts').replaceChildren(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); }, ms);
+}
+
+// ── Aleyas ──────────────────────────────────────────────────────────────────
 const ayahs = [
-  {id:'a1', ref:'Sura 2:261', ar: 'مَثَلُ الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ فِي سَبِيلِ اللَّهِ كَمَثَلِ حَبَّةٍ أَنبَتَتْ سَبْعَ سَنَابِلَ...', es: 'El ejemplo de quienes gastan sus bienes en el camino de Al-lah: como una semilla que produce siete espigas...'},
-  {id:'a2', ref:'Sura 2:274', ar: 'الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ بِاللَّيْلِ وَالنَّهَارِ سِرًّا وَعَلَانِيَةً فَلَهُمْ أَجْرُهُمْ عِنْدَ رَبِّهِمْ', es: 'Los que gastan sus bienes noche y día, en secreto y en público: tendrán su recompensa junto a su Señor.'},
-  {id:'a3', ref:'Sura 3:92', ar: 'لَن تَنَالُوا الْبِرَّ حَتَّىٰ تُنفِقُوا مِمَّا تُحِبُّونَ', es: 'No alcanzaréis la piedad hasta que no gastéis de lo que amáis.'},
-  {id:'a4', ref:'Sura 9:60', ar: 'إِنَّمَا الصَّدَقَاتُ لِلْفُقَرَاءِ وَالْمَسَاكِينِ...', es: 'Las limosnas son para los pobres, los necesitados...'},
-  {id:'a5', ref:'Sura 57:18', ar: 'إِنَّمَا يُوفَّى الصَّادِقُونَ أَجْرَهُم بِغَيْرِ حِسَابٍ', es: 'A los caritativos se les recompensará sin medida.'}
+  { ar: 'مَثَلُ الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ فِي سَبِيلِ اللَّهِ كَمَثَلِ حَبَّةٍ أَنبَتَتْ سَبْعَ سَنَابِلَ',
+    es: 'El ejemplo de quienes gastan sus bienes en el camino de Al-lah: como una semilla que produce siete espigas… (2:261)' },
+  { ar: 'الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ بِاللَّيْلِ وَالنَّهَارِ سِرًّا وَعَلَانِيَةً فَلَهُمْ أَجْرُهُمْ عِندَ رَبِّهِمْ',
+    es: 'Los que gastan sus bienes noche y día, en secreto y en público, tendrán su recompensa junto a su Señor. (2:274)' },
+  { ar: 'لَن تَنَالُوا الْبِرَّ حَتَّىٰ تُنفِقُوا مِمَّا تُحِبُّونَ',
+    es: 'No alcanzaréis la piedad hasta que no gastéis de lo que amáis. (3:92)' },
+  { ar: 'إِنَّ الْمُصَّدِّقِينَ وَالْمُصَّدِّقَاتِ وَأَقْرَضُوا اللَّهَ قَرْضًا حَسَنًا يُضَاعَفُ لَهُمْ وَلَهُمْ أَجْرٌ كَرِيمٌ',
+    es: 'A los hombres y mujeres que dan limosna y hacen a Al-lah un préstamo generoso, se les multiplicará y tendrán una recompensa generosa. (57:18)' },
+  { ar: 'وَمَا تُنفِقُوا مِنْ خَيْرٍ فَإِنَّ اللَّهَ بِهِ عَلِيمٌ',
+    es: 'Todo bien que gastéis, Al-lah lo conoce. (2:273)' }
 ];
+const THANKS_AYAH = 'Lo que gastéis en caridad, Él os lo restituirá. Él es el mejor de los proveedores. (34:39)';
+let ayahIndex = 0;
 
-function renderAyahs(){
-  ayahListEl.innerHTML = '';
-  ayahs.forEach(a=>{
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'ayah-card';
-    card.setAttribute('data-id', a.id);
-    card.innerHTML = `<div class="card-ar" style="font-family:Amiri;direction:rtl;text-align:right">${a.ar}</div><div class="ayah-ref">${a.ref}</div>`;
-      card.addEventListener('click', ()=>{
-        document.querySelectorAll('.ayah-card').forEach(x=>x.classList.remove('active'));
-        card.classList.add('active');
-        // Mostrar solo la aleyah en árabe (sin traducción)
-        ayahAr.textContent = a.ar;
-        document.querySelector('.ayah-block').classList.add('rtl');
-      });
-    ayahListEl.appendChild(card);
-  });
+// Solo hay traducción española revisada. En otros idiomas se muestra la referencia
+// en lugar de una traducción improvisada del Corán.
+const verse = (es) => (lang === 'es' ? es : `${t('quran')} ${es.match(/\((\d+:\d+)\)$/)[1]}`);
+
+function renderAyah() {
+  $('ayah-ar').textContent = ayahs[ayahIndex].ar;
+  $('ayah-es').textContent = verse(ayahs[ayahIndex].es);
+}
+function rotateAyah() {
+  const box = $('ayah-ar').parentElement;
+  box.classList.add('fade');
+  setTimeout(() => {
+    ayahIndex = (ayahIndex + 1) % ayahs.length;
+    renderAyah();
+    box.classList.remove('fade');
+  }, 500);
+}
+renderAyah();
+setInterval(rotateAyah, 12000);
+
+// ── Estado del lector ───────────────────────────────────────────────────────
+function setReader(state) {
+  $('reader').dataset.state = state;
+  $('reader-label').textContent = t('r_' + state);
+  const off = state === 'offline';
+  $('app').classList.toggle('reader-off', off);
+  $('notice').hidden = !off;
+  if (off) $('notice').textContent = t('readerOff');
+  $('demo-flag').hidden = state !== 'demo';
 }
 
-renderAyahs();
+function showSetup(title, html) {
+  $('setup-title').textContent = title;
+  $('setup-msg').innerHTML = html;
+  show('setup');
+}
 
-// Payment placeholder: function to call backend/payment gateway (pendiente)
-function startPayment(amount){
-  // Show simulated contactless reader modal while attempting real server call.
-  showNfcModal();
-  // In hosted environments (e.g. vercel.app) where no backend exists, force simulated flow.
-  const isLocal = ['localhost','127.0.0.1','::1'].includes(window.location.hostname);
-  if(!isLocal){
-    return simulateNfcSuccess(amount);
+async function checkStatus() {
+  if (paying) return;
+  let r;
+  try { r = await api('/api/status'); } catch (e) { setReader('offline'); return; }
+
+  if (r.status === 401) {
+    return showSetup('Tablet sin autorizar',
+      'Abre esta página una vez con la clave del quiosco:<br><code>' + location.origin + '/?key=TU_CLAVE</code>');
   }
-  // Attempt to call backend; if backend not available we will simulate success after a timeout.
-  return fetch('/create-checkout-session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ amount })
-  }).then(r=>{
-    if(!r.ok) throw new Error('No payment server');
-    return r.json();
-  }).then(data=>{
-    // If server provides a redirect url (real Checkout), navigate there.
-    if(data && data.url){
-      hideNfcModal();
-      window.location = data.url;
-      return {status:'redirect', url: data.url};
-    }
-    // If server indicates simulated mode, simulate tap success.
-    if(data && data.simulated){
-      return simulateNfcSuccess(amount);
-    }
-    hideNfcModal();
-    return {status:'error'};
-  }).catch(err=>{
-    console.warn('Payment server not available, falling back to simulated flow.', err);
-    // If server not reachable, keep modal visible and simulate success after a short delay
-    return simulateNfcSuccess(amount);
-  });
-}
-
-// NFC modal helpers (simulated)
-function showNfcModal(){
-  if(nfcModal){ nfcModal.style.display = 'flex'; nfcModal.setAttribute('aria-hidden','false'); }
-}
-function hideNfcModal(){
-  if(nfcModal){ nfcModal.style.display = 'none'; nfcModal.setAttribute('aria-hidden','true'); }
-}
-
-function simulateNfcSuccess(amount){
-  return new Promise((resolve)=>{
-    // simulate a short delay for user to 'tap' card
-    setTimeout(()=>{
-      hideNfcModal();
-      // optionally call a local webhook or endpoint to mark payment; here we just resolve
-      resolve({status:'simulated', amount});
-    }, 2000 + Math.random()*1600);
-  });
-}
-
-if(nfcCancel){ nfcCancel.addEventListener('click', ()=>{ hideNfcModal(); }); }
-
-// Simple confetti effect (DOM-based)
-function runConfetti(){
-  const colors = ['#d4af37','#1e6b86','#f28c38','#8bd3c7','#6b7b82'];
-  const count = 28;
-  const pieces = [];
-  for(let i=0;i<count;i++){
-    const el = document.createElement('div');
-    el.className = 'confetti-piece';
-    const color = colors[Math.floor(Math.random()*colors.length)];
-    el.style.background = color;
-    el.style.left = (50 + (Math.random()*80-40)) + '%';
-    el.style.top = '-10%';
-    el.style.transform = `rotate(${Math.random()*360}deg)`;
-    document.body.appendChild(el);
-    pieces.push(el);
-    // animate
-    const dx = (Math.random()*200-100);
-    const duration = 2200 + Math.random()*1000;
-    el.animate([
-      {transform: el.style.transform + ' translateY(0) translateX(0)', opacity:1},
-      {transform: `rotate(${Math.random()*720}deg) translateY(${window.innerHeight + 200}px) translateX(${dx}px)`, opacity:0.85}
-    ],{duration, easing:'cubic-bezier(.2,.8,.2,1)'});
-    // cleanup
-    setTimeout(()=>{ try{el.remove()}catch(e){} }, duration+200);
+  if (r.status === 503) {
+    return showSetup('Servidor sin configurar',
+      r.data.code === 'kiosk_token_missing'
+        ? 'Falta la variable <code>KIOSK_TOKEN</code> en el servidor.'
+        : 'Faltan las credenciales de SumUp en el servidor. Revisa el README.');
   }
+  hide('setup');
+  if (!r.ok) { setReader('offline'); return; }
+
+  if (r.data.min && r.data.max) limits = { min: r.data.min, max: r.data.max };
+  setReader(r.data.reader === 'online' ? 'online' : r.data.reader === 'demo' ? 'demo' : 'offline');
 }
 
-// Fit-card logic: scale the .card so it fully fits inside the viewport without scrolling.
-function fitCardToViewport(){
-  const card = document.querySelector('.card');
-  if(!card) return;
-  // Reset any previous transform
-  card.style.transform = '';
-  // Use top origin to avoid vertical clipping on some browsers/devices
-  card.style.transformOrigin = 'top center';
+// ── Pago ────────────────────────────────────────────────────────────────────
+const fmt = (n) => String(n).replace('.', ',');
 
-  // Use the element's full rendered size (including padding)
-  const rect = card.getBoundingClientRect();
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+function setPhase(text) { $('pay-phase').textContent = text; }
 
-  // If kiosk mode is active, make the card full-bleed via CSS and skip JS scaling.
-  if(typeof KIOSK_MODE !== 'undefined' && KIOSK_MODE){
-    try{ document.body.classList.add('kiosk'); }catch(e){}
-    card.style.transform = '';
+function endPay() {
+  paying = false;
+  payment = null;
+  hide('pay');
+}
+
+async function startDonation(amount) {
+  if (paying) return;
+  paying = true;
+  const my = ++session;
+  const causeId = cause ? cause.id : undefined;
+
+  hide('keypad');
+  $('pay-amount').textContent = fmt(amount);
+  $('pay-cause').hidden = causes.length < 2;
+  $('pay-cause').textContent = cause ? `${cause.name[lang] || cause.name.es} · ${cause.name.ar || ''}` : '';
+  setPhase(t('connecting'));
+  show('pay');
+
+  let r = null;
+  try { r = await api('/api/checkout', { method: 'POST', body: { amount, cause: causeId } }); } catch (e) { /* sin red */ }
+
+  if (my !== session) {
+    // Se canceló mientras se enviaba: si el cobro llegó al lector, se retira.
+    if (!r || r.ok) api('/api/cancel', { method: 'POST' }).catch(() => {});
+    if (r && r.ok && r.data.id) watchCancelled(r.data.id, amount, my + 1);
+    return;
+  }
+  if (!r || !r.ok || !r.data.id) {
+    // Sin respuesta clara el cobro puede haber llegado al lector igualmente: se retira.
+    if (!r || r.status >= 500) api('/api/cancel', { method: 'POST' }).catch(() => {});
+    endPay();
+    const code = r && r.data && r.data.code;
+    toast(code === 'reader_offline' || code === 'reader_busy' ? t('e_' + code)
+      : code && code !== 'sumup_unreachable' ? t('e_start') : t('e_network'));
+    checkStatus();
     return;
   }
 
-  // Compute scale factor that fits both width and height.
-  // If the card already fits, scale = 1.
-  let scale = 1;
-  if(!(rect.width <= vw - 8 && rect.height <= vh - 8)){
-    const scaleW = (vw - 16) / rect.width;
-    const scaleH = (vh - 16) / rect.height;
-    scale = Math.min(scaleW, scaleH, 1);
+  payment = { id: r.data.id, amount };
+  setPhase(t('waiting'));
+  const result = await waitForResult(r.data.id, my);
+  if (my !== session) return;   // cancelado por el donante
+
+  endPay();
+  if (result === 'successful') return showThanks(amount);
+  if (result === 'failed')  toast(t('failed'));
+  if (result === 'timeout') toast(t('timeout'), 'warn');
+  if (result === 'unconfirmed') {
+    toast(t('unconfirmed'), 'warn', 9000);
   }
-  // Center the scaled card vertically where possible to avoid top/bottom clipping.
-  const translateY = Math.max(0, Math.round((vh - rect.height * scale) / 2));
-  card.style.transform = `translate3d(0,${translateY}px,0) scale(${scale})`;
-  if(KIOSK_MODE){
-    try{ document.body.classList.add('kiosk'); }catch(e){}
-    card.style.overflow = 'hidden';
-  } else {
-    try{ document.body.classList.remove('kiosk'); }catch(e){}
-    card.style.overflow = '';
-  }
-}
-// Run on load, resize and orientation change. Debounce to avoid thrashing.
-function scheduleFit(){
-  if(fitTimeout) clearTimeout(fitTimeout);
-  fitTimeout = setTimeout(()=>{ fitCardToViewport(); fitTimeout = null; }, 80);
+  checkStatus();
 }
 
-window.addEventListener('load', scheduleFit);
-window.addEventListener('resize', scheduleFit);
-window.addEventListener('orientationchange', scheduleFit);
+// Pregunta al servidor hasta que el cobro termina.
+async function waitForResult(id, my) {
+  const started = Date.now();
+  let idlePolls = 0;
+
+  while (my === session) {
+    await sleep(POLL_MS);
+    if (my !== session) return 'cancelled';
+
+    if (Date.now() - started > PAY_TIMEOUT_MS) {
+      // Antes de invitar a repetir, se comprueba que no se haya cobrado en el último momento.
+      setPhase(t('checking'));
+      await api('/api/cancel', { method: 'POST' }).catch(() => {});
+      return (await lateResult(id, 4, () => my === session)) || 'timeout';
+    }
+
+    let r;
+    try { r = await api('/api/checkout-status?id=' + encodeURIComponent(id)); } catch (e) { continue; }
+    if (!r.ok) continue;
+
+    const { status, found, reader_state: readerState } = r.data;
+    if (status === 'successful' || status === 'failed') return status;
+
+    if (readerState === 'WAITING_FOR_PIN') setPhase(t('pin'));
+    else if (found) setPhase(t('processing'));
+    else if (readerState === 'WAITING_FOR_CARD') setPhase(t('waiting'));
+
+    // El lector ha vuelto a reposo y SumUp no tiene ninguna transacción:
+    // alguien canceló en el propio lector (o el cobro caducó).
+    if (!found && readerState === 'IDLE' && Date.now() - started > 8000) {
+      if (++idlePolls >= 4) return 'unconfirmed';
+    } else {
+      idlePolls = 0;
+    }
+  }
+  return 'cancelled';
+}
+
+// SumUp no confirma las cancelaciones: si la tarjeta ya se había leído, el cobro
+// sale adelante. Se sigue consultando un rato para no dejar una donación sin respuesta.
+async function lateResult(id, checks, stillValid) {
+  for (let i = 0; i < checks; i++) {
+    await sleep(POLL_MS);
+    if (!stillValid()) return null;
+    try {
+      const r = await api('/api/checkout-status?id=' + encodeURIComponent(id));
+      if (r.ok && (r.data.status === 'successful' || r.data.status === 'failed')) return r.data.status;
+    } catch (e) { /* sin red: se reintenta */ }
+  }
+  return null;
+}
+
+async function watchCancelled(id, amount, mySession) {
+  if (id.startsWith('demo-')) return;   // los pagos simulados se aprueban siempre
+  const result = await lateResult(id, LATE_CHECKS, () => session === mySession && !paying);
+  if (result === 'successful') { hide('keypad'); showThanks(amount); }
+}
+
+function cancelPay() {
+  if (!paying) return;
+  const cancelled = payment;
+  session++;          // invalida el intento en curso
+  endPay();
+  api('/api/cancel', { method: 'POST' }).catch(() => {});
+  if (cancelled) watchCancelled(cancelled.id, cancelled.amount, session);
+}
+
+// ── Gracias ─────────────────────────────────────────────────────────────────
+let thanksTimer = null;
+
+function showThanks(amount) {
+  $('thanks-amount').textContent = `${fmt(amount)} €`;
+  $('thanks-amount-ar').textContent = fmt(amount);
+  let left = THANKS_SECONDS;
+  $('thanks-count').textContent = left;
+  show('thanks');
+  confetti();
+
+  clearInterval(thanksTimer);
+  thanksTimer = setInterval(() => {
+    left--;
+    $('thanks-count').textContent = Math.max(left, 0);
+    if (left <= 0) closeThanks();
+  }, 1000);
+}
+
+function closeThanks() {
+  clearInterval(thanksTimer);
+  hide('thanks');
+  resetVisitor();
+  checkStatus();
+}
+
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#dcb75f', '#0b4a54', '#136775', '#a87d22', '#37c67a'];
+  for (let i = 0; i < 50; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.left = `${Math.random() * 100}%`;
+    el.style.background = colors[i % colors.length];
+    document.body.appendChild(el);
+    const duration = 2200 + Math.random() * 1600;
+    el.animate([
+      { transform: `translate(0,0) rotate(${Math.random() * 360}deg)`, opacity: 1 },
+      { transform: `translate(${Math.random() * 240 - 120}px, ${innerHeight + 60}px) rotate(${Math.random() * 900}deg)`, opacity: .8 }
+    ], { duration, delay: Math.random() * 400, easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'forwards' })
+      .onfinish = () => el.remove();
+  }
+}
+
+// ── Teclado de otra cantidad ────────────────────────────────────────────────
+let typed = '';
+let keypadTimer = null;
+
+function armKeypadTimer() {
+  clearTimeout(keypadTimer);
+  keypadTimer = setTimeout(closeKeypad, KEYPAD_IDLE_MS);
+}
+
+function renderKeypad() {
+  const n = Number(typed || 0);
+  const valid = n >= limits.min && n <= limits.max;
+  $('keypad-value').textContent = typed || '0';
+  $('keypad-display').dataset.empty = typed ? 'false' : 'true';
+  $('keypad-ok').disabled = !valid;
+  $('keypad-ok').textContent = valid ? `${t('donate')} ${typed} €` : t('donate');
+  $('keypad-hint').textContent = typed && n > limits.max ? t('max', limits.max) : '';
+}
+
+function openKeypad() {
+  typed = '';
+  renderKeypad();
+  show('keypad');
+  armKeypadTimer();
+}
+
+function closeKeypad() {
+  clearTimeout(keypadTimer);
+  hide('keypad');
+}
+
+function pressKey(key) {
+  armKeypadTimer();
+  if (key === 'clear') typed = '';
+  else if (key === 'back') typed = typed.slice(0, -1);
+  else if (typed.length < String(limits.max).length && !(typed === '' && key === '0')) typed += key;
+  renderKeypad();
+}
+
+// ── Eventos ─────────────────────────────────────────────────────────────────
+document.querySelectorAll('.amt').forEach((btn) => {
+  btn.addEventListener('click', () => startDonation(Number(btn.dataset.amount)));
+});
+$('other-btn').addEventListener('click', openKeypad);
+$('keypad-close').addEventListener('click', closeKeypad);
+$('keypad').addEventListener('click', (e) => { if (e.target === $('keypad')) closeKeypad(); });
+document.querySelectorAll('.key').forEach((btn) => {
+  btn.addEventListener('click', () => pressKey(btn.dataset.key));
+});
+$('keypad-ok').addEventListener('click', () => {
+  const n = Number(typed);
+  if (n >= limits.min && n <= limits.max) startDonation(n);
+});
+$('pay-cancel').addEventListener('click', cancelPay);
+$('thanks-close').addEventListener('click', closeThanks);
+
+// Nada de menús contextuales ni arrastres en una pantalla pública.
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('dragstart', (e) => e.preventDefault());
+
+// ── Mantener la pantalla encendida ──────────────────────────────────────────
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) { /* no permitido */ }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { keepAwake(); checkStatus(); }
+});
+
+// ── Arranque ────────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
+keepAwake();
+const configured = loadConfig();
+checkStatus();
+setInterval(checkStatus, STATUS_MS);
+
+// Recarga de madrugada para coger versiones nuevas sin tocar la tablet.
+setInterval(() => {
+  const idle = !paying && !document.querySelector('.screen.on');
+  if (idle && Date.now() - loadedAt > 6 * 3600 * 1000 && new Date().getHours() === 4) location.reload();
+}, 10 * 60 * 1000);
+
+// Vista previa de pantallas sin cobrar nada:  /#preview=pay | thanks | keypad
+configured.then(() => {
+  const preview = (location.hash.match(/preview=(\w+)/) || [])[1];
+  if (preview === 'pay')    { $('pay-amount').textContent = '20'; setPhase(t('waiting')); show('pay'); }
+  if (preview === 'thanks') { showThanks(20); clearInterval(thanksTimer); }
+  if (preview === 'keypad') { openKeypad(); pressKey('3'); pressKey('5'); clearTimeout(keypadTimer); }
+});

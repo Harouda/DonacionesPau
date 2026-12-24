@@ -1,0 +1,9 @@
+.env
+.env.*
+node_modules
+privado
+native
+scripts
+test
+kiosk-server.js
+README.md

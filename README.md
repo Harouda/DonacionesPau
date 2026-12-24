@@ -1,83 +1,152 @@
-Proyecto: Interfaz minimalista de donaciones
+# Quiosco de donaciones para mezquitas
 
-Contenido generado:
-- index.html — interfaz principal (usa logo.png).
-- styles.css — estilos con estética árabe/musulmana (fuentes Amiri/Cairo).
-- script.js — interacción mínima (selección de cantidad, modal de confirmación).
+**Un waqf: gratis para cualquier mezquita, sin cuotas ni porcentajes.** Nació para el
+Centre Cultural La Pau de Tarragona y cualquier otro centro puede usarlo, copiarlo y
+mejorarlo.
 
-Instrucciones rápidas:
-1) Guarda el logo que adjuntaste como `logo.png` en la carpeta `images/` del proyecto (ruta: `images/logo.png`).
-	- Ya creé la carpeta `images/` en el repositorio; copia allí `logo.png`.
-2) Abre `index.html` en un navegador para ver la interfaz.
+- El dinero va directo a la cuenta de SumUp de cada mezquita. No pasa por nosotros.
+- No guarda datos de los donantes.
+- La mezquita solo paga lo que no depende de este proyecto: la tablet, el lector, la
+  comisión de SumUp y el alojamiento si no es gratuito.
 
-Siguientes pasos sugeridos (confírmame cuál quieres que haga):
-- Integrar pasarela de pago: puedo añadir un `server.js` de ejemplo para Stripe o PayPal y conectar el frontend.
-- Localización completa (traducciones definitivas: árabe/español) y adaptar direccionalidad RTL completa.
+¿Quieres ponerlo en tu mezquita? Empieza por [el modo demo](#probar-sin-lector-modo-demo) y
+sigue con [cómo adaptarlo](#adaptarlo-a-otra-mezquita).
 
-El diseño actual muestra una aleyah principal y otra que aparece tras completar la donación, incluye animación de celebración (confetti) y enlaces de contacto.
+## Cómo funciona
 
-Prueba rápida local:
-```bash
-# abre el archivo index.html en tu navegador o sirve la carpeta con un servidor estático
-# por ejemplo (python 3):
-python -m http.server 8000
-# luego abre http://localhost:8000
+Quiosco de donaciones para una tablet colgada en la pared. El donante toca una
+cantidad en la tablet y acerca su tarjeta, móvil o reloj a un lector **SumUp Solo**
+colocado al lado. La tablet no cobra: solo muestra la pantalla y le dice al lector
+cuánto cobrar.
+
+```
+Tablet (esta web)  ──►  /api (servidor)  ──►  SumUp  ──►  lector Solo
 ```
 
-Quitar fondo del logo (opcional):
+## Qué hace falta
 
-Si tu logo tiene un fondo cuadrado y quieres obtener una versión con fondo transparente, hay un script simple incluido que intenta eliminar píxeles casi blancos:
+- Una cuenta de SumUp y un lector **Solo** (el Air no sirve: no admite cobros por API).
+- El Solo con wifi y enchufado siempre.
+- Un sitio donde alojar la web y `/api` con HTTPS (Vercel vale, o cualquier hosting Node).
+- La tablet con un navegador en modo quiosco (recomendado: Fully Kiosk Browser).
+
+## Probar sin lector (modo demo)
+
+Necesita Node 20.12 o superior. No hay dependencias que instalar.
 
 ```bash
-pip install pillow
-python scripts/remove_bg.py images/logo.png images/logo_clean.png
+cp .env.example .env      # ya trae SUMUP_DEMO=true
+npm start                 # http://localhost:4242
 ```
 
-El `index.html` intenta cargar `images/logo_clean.png` y, si no existe, usa `images/logo.png` como fallback. Si el resultado no es perfecto, te recomiendo usar un editor (Photopea, remove.bg o Photoshop) para obtener un PNG/SVG con fondo transparente.
+Los pagos se simulan y se aprueban a los 3 segundos. El panel de cuentas está en
+`/admin.html` (en demo, con cifras inventadas). `npm test` pasa las pruebas. Para ver cada pantalla sin
+pasar por el flujo: `/#preview=pay`, `/#preview=thanks`, `/#preview=keypad`.
 
-Notas para la tablet mural (recomendaciones):
-- Coloca la tablet en orientación vertical y fija la pantalla para que el navegador abra `index.html` en modo kiosco.
-- La UI está adaptada para una tablet de pared: botones grandes, colores contrastados y fondo oscuro para mejor visibilidad.
-- Si quieres, puedo generar un `kiosk` README con pasos para configurar una tablet Android o un iPad en modo quiosco.
+## Puesta en marcha con el Solo
 
-Notas sobre las aleyas: por respeto y exactitud, te recomiendo confirmar las referencias (Sura:versículo) que quieres mostrar; puedo incorporarlas tal cual una vez me digas.
+1. **Clave de API.** En me.sumup.com → Ajustes → Para desarrolladores → Claves de API,
+   crea una clave. Apunta también tu código de comercio (Merchant Code).
+2. **Affiliate key.** En developer.sumup.com → Affiliate Keys, crea una y apunta la
+   clave y el identificador de aplicación que le pongas.
+3. **Rellena `.env`** con `SUMUP_API_KEY`, `SUMUP_MERCHANT_CODE`, `SUMUP_AFFILIATE_KEY`
+   y `SUMUP_APP_ID`.
+4. **Vincula el lector.** En el Solo: cierra sesión si la hay (Ajustes → Acerca de →
+   Cerrar sesión), conéctalo al wifi y entra en Conexiones → API → Conectar. Aparece
+   un código que caduca a los 5 minutos:
+   ```bash
+   node scripts/pair-reader.js CODIGO
+   ```
+   Copia la línea `SUMUP_READER_ID=rdr_…` que imprime a `.env`.
+5. **Clave del quiosco.** Inventa una clave larga y ponla en `KIOSK_TOKEN`. Sin ella el
+   servidor se niega a cobrar: es lo que impide que cualquiera lance cobros desde fuera.
+6. **Clave de la junta.** Inventa otra clave, de 16 caracteres o más, y ponla en
+   `ADMIN_TOKEN`. Es la que abre el panel de cuentas; la de la tablet no sirve.
+7. **Quita el modo demo** (`SUMUP_DEMO=false`) y prueba en local con `npm start`
+   abriendo `http://localhost:4242/?key=TU_CLAVE`. Haz una donación real de 1 €.
 
-Aleyas sugeridas incluidas (puedo cambiarlas si quieres):
-- Sura 2:261 — Parábla de la caridad (ejemplo de la semilla que produce siete espigas).
-- Sura 2:274 — Los que gastan día y noche, en secreto y en público.
-- Sura 3:92  — No alcanzaréis la piedad hasta que deis de lo que amáis.
-- Sura 9:60  — Destinatarios del zakat (pobres, necesitados, etc.).
-- Sura 57:18 — Recompensa de los caritativos.
+## Publicar
 
-Pasarela de pago (pendiente):
-- He añadido un archivo con un ejemplo de integración con Stripe: `payments/stripe_example.md`.
-- El flujo está preparado en `script.js` donde la función `startPayment(amount)` actúa como placeholder. Si confirmas Stripe o PayPal, puedo generar el servidor de ejemplo y conectar el frontend.
- - He añadido un archivo con un ejemplo de integración con Stripe: `payments/stripe_example.md`.
- - El flujo está preparado en `script.js` donde la función `startPayment(amount)` actúa ahora llamando a `/create-checkout-session`.
+**Vercel:** importa el repositorio tal cual. Los archivos de `api/` se publican como
+funciones y el resto como web estática. Copia las variables de `.env` en
+Settings → Environment Variables y vuelve a desplegar.
 
-Integración Stripe (ejemplo):
- - He añadido `payments/server.js`, un servidor de ejemplo con Express que crea sesiones de Stripe Checkout.
+**Otro hosting Node:** `npm start` (usa la variable `PORT`).
 
-Prueba local rápida:
-```bash
-# 1) Inicializa y instala dependencias (en la raíz del proyecto):
-npm init -y
-npm install express stripe body-parser cors
+## Preparar la tablet
 
-# 2) Exporta tu clave secreta de Stripe (PowerShell):
-$env:STRIPE_SECRET_KEY="sk_test_TU_CLAVE"
+1. Abre **una vez** `https://TU-DOMINIO/?key=TU_CLAVE`. La clave queda guardada en la
+   tablet y desaparece de la dirección.
+2. En Fully Kiosk Browser pon `https://TU-DOMINIO/` como página de inicio y activa el
+   modo quiosco, pantalla siempre encendida y recarga automática si se pierde la red.
+3. Deja la tablet enchufada.
 
-# 3) Inicia el servidor de ejemplo:
-node payments/server.js
+Si la pantalla muestra «Tablet sin autorizar», repite el paso 1. El indicador de arriba
+a la derecha dice si el lector está listo.
 
-# 4) Sirve el frontend y abre en la tablet:
-python -m http.server 8000
-open http://localhost:8000
-```
+## Cuentas para la junta
 
-Notas:
- - El endpoint es `/create-checkout-session` y devuelve una URL de Stripe Checkout a la que el frontend redirige.
- - Configura `SUCCESS_URL` y `CANCEL_URL` con URLs públicas si pruebas en producción.
- - El servidor es un ejemplo educativo; en producción añade verificación, HTTPS y registro adecuado.
+`https://TU-DOMINIO/admin.html` pide la clave `ADMIN_TOKEN` y muestra el total, las
+donaciones por día y por causa, y descarga un CSV para Excel. No hay base de datos: todo
+sale del historial de SumUp. Las cifras son brutas (sin descontar la comisión), restan las
+devoluciones y no incluyen efectivo. No guarda ni muestra datos de los donantes.
 
-Si quieres, hago commit de estos archivos o creo una versión con carga de imagen embebida (data URI).
+## Adaptarlo a otra mezquita
+
+Todo lo propio de cada centro está en `kiosk.config.json`: nombre, logo, contacto,
+cantidades, idiomas y causas. Cada mezquita usa su propia cuenta de SumUp, así que el
+dinero va directo a ella. Cada una necesita su propio despliegue.
+
+**Causas:** pon `"enabled": true` en las que quieras ofrecer; con una sola, la pantalla no
+pregunta. Activa Zakat solo si la junta va a llevar ese dinero aparte. Si cambias el nombre
+en español de una causa, en las cuentas aparecerá como una causa nueva.
+
+## Variables
+
+| Variable | Para qué |
+|---|---|
+| `SUMUP_API_KEY` | Clave de API de SumUp |
+| `SUMUP_MERCHANT_CODE` | Código de comercio |
+| `SUMUP_READER_ID` | ID del Solo vinculado (`rdr_…`) |
+| `SUMUP_AFFILIATE_KEY`, `SUMUP_APP_ID` | Affiliate key y su identificador de app |
+| `KIOSK_TOKEN` | Clave secreta de la tablet (obligatoria en modo real) |
+| `ADMIN_TOKEN` | Clave del panel de cuentas, mínimo 16 caracteres |
+| `MAX_AMOUNT` | Donación máxima en euros (por defecto 1000) |
+| `SUMUP_DEMO` | `true` simula los pagos si no hay credenciales de SumUp |
+| `PORT` | Puerto del servidor local (por defecto 4242) |
+
+## Archivos
+
+- `kiosk.config.json` — nombre, cantidades, idiomas y causas.
+- `index.html`, `styles.css`, `script.js`, `i18n.js` — la pantalla del quiosco.
+- `admin.html`, `admin.css`, `admin.js` — el panel de cuentas.
+- `api/` — `status`, `checkout`, `checkout-status`, `cancel`, `report`.
+- `lib/sumup.js` — configuración y llamadas a SumUp.
+- `lib/causes.js`, `lib/report.js` — causas y cálculo de las cuentas.
+- `kiosk-server.js` — servidor local sin dependencias.
+- `scripts/pair-reader.js` — vincula el Solo.
+
+## Cambiar cosas habituales
+
+- **Cantidades de los botones:** `amounts` en `kiosk.config.json`.
+- **Textos e idiomas:** `i18n.js`.
+- **Aleyas:** lista `ayahs` al principio de `script.js`.
+- **Requisitos del Solo:** firmware 3.3.39 o superior (se actualiza solo con wifi).
+
+## Colaborar
+
+Hacen falta traducciones, revisión de los textos en catalán y francés, y pruebas en otras
+mezquitas. Abre un *issue* o un *pull request* en
+[GitHub](https://github.com/Harouda/DonacionesPau). Antes de enviar código, pasa `npm test`.
+
+## Licencia
+
+Copyright © 2026 Mohamed y colaboradores.
+
+El código es software libre bajo la [GNU Affero General Public License v3](LICENSE) o, si lo
+prefieres, cualquier versión posterior. Puedes usarlo, modificarlo y compartirlo. Si
+distribuyes una versión modificada, o la ofreces a otros por internet, tienes que darles
+también su código con esta misma licencia. Se ofrece sin ninguna garantía.
+
+El nombre, el logo y las fotos del Centre Cultural La Pau no entran en la licencia: cámbialos
+por los de tu centro.
