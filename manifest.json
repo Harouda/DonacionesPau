@@ -1,6 +1,6 @@
 {
-  "name": "Donaciones — Centre Cultural La Pau",
-  "short_name": "Donaciones La Pau",
+  "name": "Quiosco de donaciones para mezquitas",
+  "short_name": "Donaciones",
   "start_url": "/",
   "scope": "/",
   "display": "fullscreen",

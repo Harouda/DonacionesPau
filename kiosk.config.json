@@ -1,9 +1,9 @@
 {
   "org": {
-    "name": "Centre Cultural La Pau de Tarragona",
-    "nameAr": "المركز الثقافي الإسلامي السلام بطرغونة",
-    "contact": "c.culturalassalam@gmail.com",
-    "logo": "images/logo.png"
+    "name": "Mezquita de ejemplo",
+    "nameAr": "مسجد نموذجي",
+    "contact": "",
+    "logo": "images/logo.svg"
   },
   "timezone": "Europe/Madrid",
   "amounts": [5, 10, 20, 50],

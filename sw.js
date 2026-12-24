@@ -1,7 +1,7 @@
 // Service worker del quiosco.
 // Siempre se intenta la red primero (así la tablet recibe las versiones nuevas)
 // y solo se tira de caché cuando no hay conexión. Las llamadas a /api nunca se cachean.
-const CACHE_NAME = 'donaciones-pau-v3';
+const CACHE_NAME = 'donaciones-v4';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -11,7 +11,7 @@ const CORE_ASSETS = [
   '/script.js',
   '/kiosk.config.json',
   '/manifest.json',
-  '/images/logo.png',
+  '/images/logo.svg',
   '/images/icon-192.png',
   '/images/icon-512.png'
 ];

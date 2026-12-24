@@ -98,7 +98,7 @@ server.listen(port, () => {
   const { config, mode } = require('./lib/sumup');
   const cfg = config();
   const m = mode(cfg);
-  console.log(`Donaciones La Pau — http://localhost:${port}`);
+  console.log(`Quiosco de donaciones — http://localhost:${port}`);
   console.log(`  Modo: ${m === 'live' ? 'REAL (lector ' + cfg.reader + ')' : m === 'demo' ? 'DEMO (pagos simulados)' : 'SIN CONFIGURAR — revisa .env'}`);
   if (m === 'live' && !cfg.kioskToken) console.log('  AVISO: falta KIOSK_TOKEN; los cobros están bloqueados hasta que lo definas.');
 });

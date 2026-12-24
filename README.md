@@ -1,8 +1,12 @@
 # Quiosco de donaciones para mezquitas
 
-**Un waqf: gratis para cualquier mezquita, sin cuotas ni porcentajes.** Nació para el
-Centre Cultural La Pau de Tarragona y cualquier otro centro puede usarlo, copiarlo y
-mejorarlo.
+**Un waqf: gratis para cualquier mezquita, sin cuotas ni porcentajes.** Cualquier
+centro puede usarlo, copiarlo y mejorarlo.
+
+Es una iniciativa personal y todavía un **prototipo**: funciona con pagos simulados y aún no
+está instalado en ninguna mezquita. [Ver la demo](https://donaciones-pau.vercel.app).
+
+Se busca gente que quiera ayudar: ver [Colaborar](#colaborar).
 
 - El dinero va directo a la cuenta de SumUp de cada mezquita. No pasa por nosotros.
 - No guarda datos de los donantes.
@@ -135,8 +139,8 @@ en español de una causa, en las cuentas aparecerá como una causa nueva.
 
 ## Colaborar
 
-Hacen falta traducciones, revisión de los textos en catalán y francés, y pruebas en otras
-mezquitas. Abre un *issue* o un *pull request* en
+Hacen falta una primera mezquita que quiera probarlo, un lector SumUp Solo para las pruebas
+con pagos reales, y personas que revisen los textos en catalán, francés y árabe. Abre un *issue* o un *pull request* en
 [GitHub](https://github.com/Harouda/DonacionesPau). Antes de enviar código, pasa `npm test`.
 
 ## Licencia
@@ -148,5 +152,5 @@ prefieres, cualquier versión posterior. Puedes usarlo, modificarlo y compartirl
 distribuyes una versión modificada, o la ofreces a otros por internet, tienes que darles
 también su código con esta misma licencia. Se ofrece sin ninguna garantía.
 
-El nombre, el logo y las fotos del Centre Cultural La Pau no entran en la licencia: cámbialos
-por los de tu centro.
+«Mezquita de ejemplo» y su logo son de muestra: cámbialos por los de tu centro en
+`kiosk.config.json`.

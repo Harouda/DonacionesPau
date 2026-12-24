@@ -1,10 +1,10 @@
 {
-  "name": "donaciones-la-pau",
+  "name": "quiosco-donaciones-mezquitas",
   "version": "3.0.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "repository": "github:Harouda/DonacionesPau",
-  "description": "Quiosco de donaciones con tarjeta para el Centre Cultural La Pau (tablet + lector SumUp Solo)",
+  "description": "Quiosco de donaciones con tarjeta para mezquitas (tablet + lector SumUp Solo)",
   "scripts": {
     "start": "node kiosk-server.js",
     "test": "node --test",

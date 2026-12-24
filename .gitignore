@@ -17,8 +17,6 @@ uploads/
 images/*.psd
 images/*.ai
 
-# Do NOT ignore the logo PNGs by default (keep project logo tracked)
-# images/logo.png
 
 # Contactos y notas personales (el repositorio es público)
 privado/

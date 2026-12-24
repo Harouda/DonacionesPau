@@ -41,7 +41,7 @@ async function call(method, body) {
     process.exit(r.ok ? 0 : 1);
   }
 
-  const r = await call('POST', { pairing_code: arg.toUpperCase(), name: 'Mezquita La Pau' });
+  const r = await call('POST', { pairing_code: arg.toUpperCase(), name: 'Quiosco de donaciones' });
   if (!r.ok) {
     console.error(`SumUp ha rechazado la vinculación (HTTP ${r.status}):`);
     console.error(JSON.stringify(r.data, null, 2));
